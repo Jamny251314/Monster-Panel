@@ -1,0 +1,41 @@
+{
+  "links": [
+    {
+      "name": "Card-Tab 项目",
+      "url": "https://github.com/hmhm2022/Card-Tab",
+      "tips": "轻量化卡片书签导航项目",
+      "icon": "",
+      "category": "导入测试",
+      "isPrivate": false
+    },
+    {
+      "name": "内部验收书签",
+      "url": "https://example.com/private",
+      "tips": "仅管理员可见的私密链接",
+      "icon": "",
+      "category": "导入测试",
+      "isPrivate": true
+    }
+  ],
+  "categories": {
+    "导入测试": [
+      {
+        "name": "Card-Tab 项目",
+        "url": "https://github.com/hmhm2022/Card-Tab",
+        "tips": "轻量化卡片书签导航项目",
+        "icon": "",
+        "category": "导入测试",
+        "isPrivate": false
+      },
+      {
+        "name": "内部验收书签",
+        "url": "https://example.com/private",
+        "tips": "仅管理员可见的私密链接",
+        "icon": "",
+        "category": "导入测试",
+        "isPrivate": true
+      }
+    ]
+  },
+  "exportTime": "2026-12-07T08:00:00.000Z"
+}

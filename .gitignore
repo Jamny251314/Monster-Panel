@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# runtime data (private content, auth hash, uploaded images)
+data/
+.uploads/
+
+# env / secrets
+.env
+.dev.vars
+
+# platform caches
+.vercel/
+.wrangler/
+
+# local tool artifacts & screenshots
+.trae/
+.screenshots/
+
+# os / logs
+.DS_Store
+*.log
