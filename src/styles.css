@@ -842,8 +842,8 @@ button:disabled {
   margin-top: 10px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -1542,7 +1542,7 @@ button:disabled {
   }
 
   .link-description {
-    font-size: 14px;
+    font-size: 13px;
   }
 }
 
