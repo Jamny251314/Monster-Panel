@@ -1004,6 +1004,7 @@ export default function AdminPanel({
   const [activeTab, setActiveTab] = useState(availableTabs[0]?.id || '');
   const [editingLink, setEditingLink] = useState(null);
   const bodyRef = useRef(null);
+  const navRef = useRef(null);
   const update = (recipe) => {
     if (!draft) return;
     const next = structuredClone(draft);
@@ -1019,6 +1020,12 @@ export default function AdminPanel({
     bodyRef.current?.scrollTo({ top: 0 });
   }, [activeTab]);
 
+  // 移动端标签较多时，切换后把当前项滚动到可视区域中间。
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 820px)').matches) return;
+    navRef.current?.querySelector('button.active')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [activeTab]);
+
   const canPublish = permissions.includes('content.publish');
 
   return (
@@ -1030,7 +1037,7 @@ export default function AdminPanel({
           <button type="button" className="icon-button" onClick={onClose} aria-label="关闭管理后台"><X size={20} /></button>
         </header>
         <div className="admin-shell">
-          <nav className="admin-nav" aria-label="管理功能">
+          <nav className="admin-nav" aria-label="管理功能" ref={navRef}>
             {navGroups.map((group) => (
               <div className="admin-nav-group" key={group.id}>
                 <span className="admin-nav-label">{group.label}</span>

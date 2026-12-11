@@ -354,7 +354,7 @@ function MusicPlayer() {
           onError={() => { if (tracks.length > 1) changeTrack(trackIndex + 1, playing); }}
         />
       ) : null}
-      <button type="button" className="music-toggle" onClick={() => setOpen((v) => !v)} aria-label={open ? '收起音乐播放器' : '展开音乐播放器'}>
+      <button type="button" className="music-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <Music2 size={16} />
         <span>{open ? '收起音乐' : '今日音乐'}</span>
         {!open && tracks.length > 0 && <span className="music-badge">每日推荐</span>}
@@ -718,7 +718,7 @@ export default function PublicSite({
       </div>
 
       <header className="site-header page-width">
-        <a className="brand" href="#top" aria-label={site.brandName}>
+        <a className="brand" href="#top">
           <Brand />
           <strong>{site.brandName}</strong>
           <span>{site.brandSub}</span>
