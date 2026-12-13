@@ -1185,12 +1185,13 @@ export default function PublicSite({
           {site.topLinks.map((link) => (
             <a href={link.url} target="_blank" rel="noopener noreferrer" key={link.id}>{link.label}</a>
           ))}
-          <div className="nav-actions">
+        </nav>
+        <div className="nav-actions">
             <ThemeControl preference={theme.preference} setPreference={theme.setPreference} labels={site.labels} />
             {session.authenticated ? (
               <>
                 {session.permissions.includes('submissions.create') && (
-                  <button type="button" className="nav-cta" onClick={() => setSubmitOpen(true)}>
+                  <button type="button" className="nav-cta" aria-label="提交站点" onClick={() => setSubmitOpen(true)}>
                     <Send size={14} />
                     <span>提交站点</span>
                   </button>
@@ -1238,13 +1239,12 @@ export default function PublicSite({
                 </div>
               </>
             ) : (
-              <button type="button" className="nav-cta" onClick={onOpenLogin}>
+              <button type="button" className="nav-cta" aria-label="登录 / 注册" onClick={onOpenLogin}>
                 <LogIn size={14} />
                 <span>登录 / 注册</span>
               </button>
             )}
-          </div>
-        </nav>
+        </div>
       </div>
 
       <header className="hero hero-layout page-width" id="top">

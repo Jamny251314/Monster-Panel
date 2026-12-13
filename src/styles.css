@@ -4477,3 +4477,16 @@ button:disabled {
 :root[data-theme='dark'] .site-background::after {
   opacity: max(var(--background-overlay), 0.45);
 }
+
+/* 加载动画：眼珠跟随外环同速转动，保留原有眨眼动画 */
+.startup-loader .mp-pupil-orbit {
+  animation: startup-loader-pupil-orbit 1.8s linear infinite;
+}
+
+@keyframes startup-loader-pupil-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-loader .mp-pupil-orbit { animation: none; }
+}

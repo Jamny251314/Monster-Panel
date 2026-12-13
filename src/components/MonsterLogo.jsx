@@ -18,13 +18,17 @@ export default function MonsterLogo({ className = 'brand-mark', label = 'Monster
       <circle cx="14" cy="38" r="4.5" fill="var(--brand-cheek)" opacity=".5" /><circle cx="46" cy="38" r="4.5" fill="var(--brand-cheek)" opacity=".5" />
       <g className="mp-eye">
         <ellipse cx="21" cy="27" rx="7.5" ry="8.5" fill="#fff" />
-        <circle cx="22.5" cy="28" r="3.4" fill="var(--brand-ink)" />
-        <circle cx="23.9" cy="26.4" r="1.3" fill="#fff" />
+        <g className="mp-pupil-orbit" style={{ transformBox: 'view-box', transformOrigin: '21px 27px' }}>
+          <circle cx="24" cy="28" r="3.4" fill="var(--brand-ink)" />
+          <circle cx="25.4" cy="26.4" r="1.3" fill="#fff" />
+        </g>
       </g>
       <g className="mp-eye">
         <ellipse cx="39" cy="27" rx="7.5" ry="8.5" fill="#fff" />
-        <circle cx="40.5" cy="28" r="3.4" fill="var(--brand-ink)" />
-        <circle cx="41.9" cy="26.4" r="1.3" fill="#fff" />
+        <g className="mp-pupil-orbit" style={{ transformBox: 'view-box', transformOrigin: '39px 27px' }}>
+          <circle cx="42" cy="28" r="3.4" fill="var(--brand-ink)" />
+          <circle cx="43.4" cy="26.4" r="1.3" fill="#fff" />
+        </g>
       </g>
       <path d="M15 17 Q21 13 27 17" stroke="var(--brand-brow)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <path d="M33 17 Q39 13 45 17" stroke="var(--brand-brow)" strokeWidth="2.4" fill="none" strokeLinecap="round" />

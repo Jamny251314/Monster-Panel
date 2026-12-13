@@ -1008,3 +1008,50 @@
 :root[data-theme='dark'] .hero-sub {
   text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
 }
+
+/* ---------------------------------------------------------------------------
+ * 12. 移动端顶栏：品牌图标、三模式切换、提交/登录、账户图标同一行等高
+ * --------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .hero-topbar {
+    display: grid;
+    grid-template-columns: 34px minmax(76px, 1fr) 38px 38px;
+    align-items: center;
+    gap: 8px;
+    min-height: 54px;
+    padding: 6px 10px;
+  }
+
+  .hero-topbar .brand-name { display: none; }
+  .hero-topbar .top-navigation,
+  .hero-topbar .nav-actions { display: contents; }
+  .hero-topbar .top-navigation > a { display: none; }
+
+  .hero-topbar .brand-mark { width: 34px; height: 34px; }
+  .hero-topbar .theme-switch { justify-self: center; }
+  .hero-topbar .theme-switch button { width: 24px; height: 24px; }
+
+  .hero-topbar .nav-cta {
+    width: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    justify-self: end;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .hero-topbar .nav-cta span { display: none; }
+  .hero-topbar .nav-cta svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
+  .hero-topbar .account-trigger {
+    min-height: 38px;
+    padding: 4px;
+    justify-self: end;
+  }
+
+  .hero-topbar .account-name,
+  .hero-topbar .account-chevron { display: none; }
+  .hero-topbar .account-avatar { width: 28px; height: 28px; border-radius: 8px; }
+}
