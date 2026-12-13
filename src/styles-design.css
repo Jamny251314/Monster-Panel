@@ -988,3 +988,23 @@
   .public-site.search-first .link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .public-site.search-first .link-card-link { min-height: 104px; padding: 12px 8px; }
 }
+
+/* ---------------------------------------------------------------------------
+ * 11. 首屏留白与暗夜可读性
+ * --------------------------------------------------------------------------- */
+/* 标题区整体下移，与顶部导航拉开距离 */
+.public-site.search-first .hero-layout { padding-top: 58px; }
+.public-site.search-first .hero-main { padding-top: 8px; }
+
+@media (max-width: 1024px) {
+  .public-site.search-first .hero-layout { padding-top: 36px; }
+}
+
+/* 暗夜主题：标题阴影加深、文字更亮，避免浅色背景冲淡对比 */
+:root[data-theme='dark'] .hero-kinetic {
+  text-shadow: 0 2px 20px rgba(0, 0, 0, .78), 0 1px 4px rgba(0, 0, 0, .6);
+}
+
+:root[data-theme='dark'] .hero-sub {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .72);
+}
