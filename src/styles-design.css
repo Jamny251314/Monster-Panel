@@ -1,0 +1,990 @@
+/* =============================================================================
+ * Monster Panel — 版式优化层 / Bento Glass Dashboard
+ * -----------------------------------------------------------------------------
+ * 在 main.jsx 中最后引入，用于统一整套前台版式。不改动任何组件结构与功能，
+ * 全部颜色沿用 CSS 变量，自动适配明亮/暗夜/system 与 tweakcn 主题、
+ * 以及 data-bg-tone 背景色调。
+ *
+ * 设计语言（2025–2026 主流版式）：
+ *   - Borderless floating navbar：首屏无底框的浮动导航，滚动后才浮现渐隐磨砂层
+ *   - 收敛的 Hero：明确的两级标题 + command-bar 式大搜索框，不铺深色文字护罩
+ *   - Fade-in canvas：主体由全宽垂直渐隐底板托住，不用带边框/圆角的玻璃板
+ *   - Sticky rail + card grid：左侧粘性分类栏，右侧自适应卡片网格
+ *   - Pill tabs、渐变描边、hover 抬升等克制的微交互
+ * ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+ * 1. 画布节奏
+ * --------------------------------------------------------------------------- */
+.page-width {
+  box-sizing: border-box;
+  width: min(100% - 48px, 1280px);
+}
+
+.public-site {
+  padding-bottom: 56px;
+  /* clip 不建立滚动容器，sticky 顶栏与 fixed 控件不受影响；
+     同时裁掉渐隐层向下延伸的部分，避免页面底部多出空白滚动 */
+  overflow: clip;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. 浮动胶囊导航
+ * --------------------------------------------------------------------------- */
+.hero-topbar {
+  position: sticky;
+  top: 14px;
+  z-index: 35;
+  align-items: center;
+  gap: 18px;
+  margin: 18px auto 0;
+  padding: 9px 10px 9px 16px;
+  /* 首屏完全无框：不铺底色、不描边、不做圆角，导航信息直接浮在背景图上 */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 文字自身带轻微阴影，浅色背景上也能保持对比，无需再加一层底板 */
+.hero-topbar .brand-name,
+.hero-topbar .top-navigation > a,
+.hero-topbar .account-trigger,
+.hero-topbar .nav-cta {
+  text-shadow: 0 1px 12px color-mix(in srgb, var(--page-bg) 55%, transparent);
+}
+
+/* 三模式切换常驻顶栏：紧凑胶囊，不再藏在滚动后才出现的浮动控件里 */
+.hero-topbar .theme-switch {
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border-color: color-mix(in srgb, var(--line) 72%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-solid) 74%, transparent);
+  box-shadow: 0 6px 18px -14px color-mix(in srgb, var(--brand-a) 60%, #0b1020);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero-topbar .theme-switch button { width: 26px; height: 26px; border-radius: 7px; }
+
+/* 滚动后的可读性底衬统一由 .public-site.is-scrolled::before 承担，
+   顶栏不再单独铺磨砂层，少一层 backdrop-filter，滚动更轻。 */
+
+.brand-top .brand-mark { width: 38px; height: 38px; }
+.brand-name .m { font-size: 19px; letter-spacing: -0.6px; }
+.brand-name .p { font-size: 9px; letter-spacing: 4px; margin-top: 3px; }
+
+.top-navigation > a {
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.top-navigation > a:hover {
+  color: var(--text-strong);
+  background: var(--surface-muted);
+}
+
+.nav-cta,
+.account-trigger {
+  min-height: 38px;
+  border-radius: 11px;
+}
+
+.nav-cta:hover {
+  box-shadow: 0 6px 16px -10px var(--halo-glow);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Hero：两级标题 + command bar
+ * --------------------------------------------------------------------------- */
+.hero-layout {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: clamp(28px, 4.5vw, 68px);
+  align-items: center;
+  padding: 40px 0 8px;
+}
+
+/* 不再给文字区铺渐变护罩：那会在左上半屏形成一层明显的深色「罩/框」。
+   可读性改由文字自身的阴影承担，背景图完整透出。 */
+
+.hero-main {
+  align-items: flex-start;
+  text-align: left;
+  padding: 20px 0 10px;
+  gap: 0;
+}
+
+.hero-copy { align-items: flex-start; }
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 2.4px;
+}
+
+.hero-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.hero-kinetic {
+  max-width: 720px;
+  font-size: clamp(40px, 5.4vw, 74px);
+  line-height: 1.14;
+  font-weight: 800;
+  letter-spacing: -2.6px;
+  color: var(--text-strong);
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--page-bg) 72%, transparent),
+               0 1px 3px color-mix(in srgb, var(--page-bg) 40%, transparent);
+}
+
+.hero-kinetic .hero-word {
+  display: block;
+  margin-right: 0;
+}
+
+/* 第二行用渐变强调，形成清晰的视觉主次（文案仍来自后台配置） */
+.hero-kinetic .hero-word:last-child {
+  background-image: linear-gradient(100deg,
+              var(--accent-strong),
+              color-mix(in srgb, var(--brand-a) 62%, #1f35a0) 52%,
+              color-mix(in srgb, var(--brand-b) 32%, #6d28d9));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  /* 渐变字在浅色背景上偏淡，用一层柔和投影托住轮廓 */
+  filter: drop-shadow(0 2px 10px color-mix(in srgb, var(--page-bg) 55%, transparent));
+}
+
+/* 暗夜主题下改用高亮实色，保证深色背景上的对比 */
+:root[data-theme='dark'] .hero-kinetic .hero-word:last-child {
+  background-image: none;
+  -webkit-text-fill-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+
+.hero-sub {
+  max-width: 540px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.8;
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--page-bg) 70%, transparent);
+}
+
+.search-box {
+  width: min(500px, 100%);
+  min-height: 58px;
+  margin-top: 28px;
+  padding: 0 16px 0 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
+  box-shadow: 0 12px 32px -20px color-mix(in srgb, var(--brand-a) 60%, #0b1020),
+              inset 0 1px 0 color-mix(in srgb, var(--text-strong) 8%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.search-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+              0 16px 34px -22px var(--halo-glow);
+}
+
+.search-box kbd {
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+
+.scroll-hint {
+  margin-top: 24px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  opacity: .7;
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. 右侧 Bento 精选大卡
+ * --------------------------------------------------------------------------- */
+.hero-carousel-slot {
+  max-width: 420px;
+  align-self: center;
+  margin-bottom: 0;
+}
+
+.hero-carousel-slot .recommendation-carousel {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface-solid) 74%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow: 0 28px 64px -38px color-mix(in srgb, var(--brand-a) 55%, #0b1020),
+              inset 0 1px 0 color-mix(in srgb, var(--text-strong) 8%, transparent);
+}
+
+.hero-carousel-slot .recommendation-carousel::before {
+  top: -40%;
+  right: -20%;
+  width: 80%;
+  height: 180%;
+  opacity: .6;
+}
+
+.hero-carousel-slot .recommendation-heading { margin-bottom: 14px; }
+.hero-carousel-slot .recommendation-heading span { font-size: 10px; letter-spacing: 2px; }
+.hero-carousel-slot .recommendation-heading h2 { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+
+.carousel-nav {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+}
+
+/* 图上文下：更像 Bento feature card */
+.hero-carousel-slot .recommendation-slide {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 2px;
+}
+
+.hero-carousel-slot .recommendation-image,
+.hero-carousel-slot .recommendation-placeholder {
+  width: 100%;
+  height: 148px;
+  border-radius: 16px;
+}
+
+.hero-carousel-slot .recommendation-copy { gap: 7px; padding-right: 0; }
+.hero-carousel-slot .recommendation-copy strong { font-size: 19px; font-weight: 700; letter-spacing: -.3px; }
+.hero-carousel-slot .recommendation-copy > span:last-child { font-size: 13px; }
+.hero-carousel-slot .carousel-dots { margin-top: 14px; }
+
+/* ---------------------------------------------------------------------------
+ * 5. 主体：渐隐底板（无框方案）
+ *    不再用整块带边框/圆角的玻璃板把内容「框」起来，改由一层全宽垂直渐变
+ *    从背景图自然淡出到接近纯色：Hero 区背景图完整可见，内容区始终可读，
+ *    且不会出现「框中框」或暗色下的黑色大框。卡片各自保留自己的质感。
+ * --------------------------------------------------------------------------- */
+.navigation-layout {
+  position: relative;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 32px;
+  padding: 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* 渐变层独立于内容，因此可以横向铺满视口，边缘不会有矩形轮廓 */
+.navigation-layout::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -96px;
+  bottom: -400px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse 46% 26% at 88% 6%,
+      color-mix(in srgb, var(--accent) 9%, transparent), transparent 72%),
+    linear-gradient(180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--surface-solid) 62%, transparent) 10%,
+      color-mix(in srgb, var(--surface-solid) 92%, transparent) 26%,
+      color-mix(in srgb, var(--surface-solid) 96%, transparent) 100%);
+  pointer-events: none;
+}
+
+.navigation-layout > * { position: relative; z-index: 1; }
+
+/* ---------------------------------------------------------------------------
+ * 6. 左侧粘性分类 rail
+ * --------------------------------------------------------------------------- */
+.category-sidebar {
+  position: sticky;
+  top: 92px;
+  box-sizing: border-box;
+  align-self: start;
+  width: 100%;
+  padding: 16px 12px;
+  border: 0 !important;
+  border-radius: 18px;
+  /* 无框的淡色分组区：靠色差而非描边区分，避免又一个「框」 */
+  background: color-mix(in srgb, var(--text) 5%, transparent) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.navigation-left { gap: 0; }
+
+.side-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 6px 14px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--subtle);
+}
+
+.side-title::before {
+  content: "";
+  width: 3px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--brand-a), var(--brand-b));
+}
+
+.category-sidebar .category-tabs { gap: 4px; }
+
+.category-sidebar .category-tabs button {
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  border-color: transparent;
+}
+
+.category-sidebar .category-tabs button.active {
+  position: relative;
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.cat-num {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  font-size: 11px;
+  opacity: .8;
+}
+
+.side-stat {
+  margin-top: 16px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: linear-gradient(135deg,
+              color-mix(in srgb, var(--accent) 12%, transparent),
+              color-mix(in srgb, var(--brand-b) 8%, transparent));
+}
+
+.side-stat .big {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(100deg, var(--brand-a), var(--brand-b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. 右侧内容区：标题层级 / pill tabs / 卡片网格
+ * --------------------------------------------------------------------------- */
+.sections-shell { padding: 4px 4px 4px 0; }
+
+.section-heading { margin-bottom: 18px; }
+
+.section-heading h2 {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -.6px;
+  gap: 10px;
+}
+
+.section-heading h2::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--brand-a), var(--brand-b));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: rotate(0deg);
+}
+
+.section-count {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-size: 11px;
+}
+
+.section-line { flex: 1 1 auto; max-width: none; height: 1px; opacity: .75; }
+
+.tab-list { gap: 8px; margin: 0 0 18px; }
+
+.tab-list button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 13px;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.tab-list button:hover {
+  color: var(--text-strong);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.tab-list button.active {
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+  color: var(--accent-strong);
+  font-weight: 650;
+  box-shadow: 0 4px 14px -10px var(--halo-glow);
+}
+
+.secondary-heading h3 { font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+.secondary-heading span { border-radius: 999px; }
+
+.link-grid {
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: 14px;
+}
+
+.link-card-link {
+  min-height: 110px;
+  padding: 15px;
+  border-radius: 16px;
+  background: var(--surface-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 3px 12px -10px color-mix(in srgb, var(--brand-a) 55%, #0b1020);
+}
+
+.link-card:hover .link-card-link,
+.link-card:focus-within .link-card-link {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px -22px var(--halo-glow);
+}
+
+.link-name-row strong { font-size: 14.5px; font-weight: 700; letter-spacing: -.2px; }
+.link-copy p { font-size: 12px; margin-top: 7px; }
+
+/* ---------------------------------------------------------------------------
+ * 8. 页脚：轻量玻璃条
+ * --------------------------------------------------------------------------- */
+.site-footer {
+  margin-top: 20px;
+  padding: 22px 4px calc(22px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 13px;
+  gap: 10px 18px;
+}
+
+.site-footer p,
+.record-link { font-size: 12px; color: var(--subtle); }
+.footer-brand strong { font-size: 14px; }
+
+/* 收起态音乐挂件：与整体玻璃语言统一，避免像一块突兀的小图 */
+.music-player.state-edge {
+  width: 44px;
+  height: 74px;
+  left: 0;
+  border-radius: 0 16px 16px 0;
+  border-color: var(--mp-line);
+  background: var(--mp-card);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 26px -16px var(--mp-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * 9. 响应式
+ * --------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .hero-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 30px;
+  }
+
+  .hero-main {
+    align-items: center;
+    text-align: center;
+    padding: 16px 0 4px;
+  }
+
+  .hero-copy { align-items: center; }
+  .hero-kinetic { font-size: clamp(40px, 7vw, 72px); }
+  .hero-sub { max-width: 620px; }
+  .search-box { width: min(520px, 92vw); }
+
+  .hero-carousel-slot {
+    max-width: 560px;
+    margin: 0 auto;
+    justify-self: center;
+  }
+
+  .hero-carousel-slot .recommendation-slide {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .hero-carousel-slot .recommendation-image,
+  .hero-carousel-slot .recommendation-placeholder { height: 108px; }
+
+  .navigation-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px;
+  }
+
+  .category-sidebar {
+    position: static;
+    padding: 14px 12px;
+  }
+
+  .category-sidebar .category-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .category-sidebar .category-tabs button { width: auto; flex: 0 0 auto; }
+  .side-stat { display: none; }
+  .sections-shell { padding: 2px 2px 2px 0; }
+}
+
+@media (max-width: 640px) {
+  .page-width { width: min(100% - 28px, 1280px); }
+
+  .hero-topbar {
+    top: 8px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 0;
+  }
+
+  .hero-topbar.is-scrolled::before { inset: -8px -20px -18px; }
+
+  .brand-name .p { display: none; }
+  .top-navigation { gap: 4px 8px; }
+  .top-navigation > a { font-size: 12px; padding: 6px; }
+
+  .hero-layout { padding-top: 24px; }
+  .hero-main, .hero-copy { width: 100%; max-width: 100%; min-width: 0; }
+  .hero-kinetic { font-size: clamp(34px, 9vw, 48px); letter-spacing: -1.6px; }
+  .hero-eyebrow { margin-bottom: 16px; letter-spacing: 1.8px; }
+  .hero-sub { max-width: 100%; font-size: 14px; }
+  .search-box { box-sizing: border-box; width: 100%; min-height: 54px; margin-top: 22px; }
+  .scroll-hint { display: none; }
+
+  .hero-carousel-slot .recommendation-carousel { padding: 14px; border-radius: 20px; }
+  .hero-carousel-slot .recommendation-slide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .hero-carousel-slot .recommendation-image,
+  .hero-carousel-slot .recommendation-placeholder { height: 140px; }
+  .hero-carousel-slot .recommendation-copy strong { font-size: 17px; }
+
+  .navigation-layout {
+    padding: 14px;
+    margin-top: 24px;
+  }
+
+  .link-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .link-card-link { padding: 13px; min-height: 100px; }
+  .section-heading h2 { font-size: 20px; }
+  .site-footer { padding: 18px 0; }
+
+  .music-player.state-edge {
+    width: 38px;
+    height: 64px;
+    bottom: 14px;
+    border-radius: 0 13px 13px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-topbar, .navigation-layout, .site-footer { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .link-card-link, .tab-list button { transition: none; }
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. 搜索优先版式（.search-first）
+ *     首屏只保留：后台可配的两行标题 → 大搜索框（右侧精选入口）；
+ *     分类改横向 pill 并吸顶，收藏改图标网格，进来即可找站点。
+ *     用独立 class 包裹，方便以后整体切回混合式版式。
+ * --------------------------------------------------------------------------- */
+.public-site.search-first .hero-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-height: 0;
+  padding: 14px 0 0;
+}
+
+.public-site.search-first .hero-main { width: 100%; padding: 0; }
+.public-site.search-first .hero-copy { align-items: center; width: 100%; max-width: none; }
+.public-site.search-first .hero-eyebrow,
+.public-site.search-first .hero-sub,
+.public-site.search-first .scroll-hint { display: none; }
+
+/* 标题保持一行展示，但放大到能压住搜索框的视觉主标题；文案仍来自后台 site.hero */
+.public-site.search-first .hero-kinetic {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 .28em;
+  max-width: 980px;
+  font-size: clamp(38px, 4.6vw, 64px);
+  line-height: 1.18;
+  letter-spacing: -2px;
+}
+
+.public-site.search-first .hero-kinetic .hero-word { display: inline; margin: 0; }
+
+.public-site.search-first .search-box {
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  min-height: 66px;
+  margin: 24px auto 0;
+  padding: 0 18px 0 22px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-solid) 86%, transparent);
+  box-shadow: 0 20px 44px -26px color-mix(in srgb, var(--brand-a) 70%, #0b1020),
+              inset 0 1px 0 color-mix(in srgb, var(--text-strong) 10%, transparent);
+}
+
+.public-site.search-first .search-box input { font-size: 17px; }
+.public-site.search-first .search-box > svg { width: 22px; height: 22px; }
+
+/* 搜索框右侧的精选入口：首屏零占位，点击才展开推荐 */
+.public-site.search-first .search-box { position: relative; }
+.public-site.search-first .feature-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  /* 基础样式把搜索框内所有 button 固定成 28×28，这里要还原成胶囊按钮 */
+  width: auto;
+  height: auto;
+  min-height: 30px;
+  margin-left: 2px;
+  padding: 4px 12px;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.public-site.search-first .feature-trigger:hover,
+.public-site.search-first .feature-trigger.active {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-solid));
+}
+
+/* 推荐浮层挂在搜索框下方，默认完全隐藏 */
+.public-site.search-first .hero-carousel-slot {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  max-width: none;
+  margin: 0;
+  transform: translate(-50%, -8px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, transform 180ms ease, visibility 160ms;
+  pointer-events: none;
+}
+.public-site.search-first.feature-open .hero-carousel-slot {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+/* hero 自己有 isolation，浮层的 z-index 只在内部生效；
+   展开时把整个 hero 提到分类栏之上，避免胶囊从浮层里透出来。 */
+.public-site.search-first.feature-open .hero-layout { z-index: 45; }
+
+.public-site.search-first .hero-carousel-slot .recommendation-carousel {
+  padding: 14px;
+  border: 1px solid var(--line) !important;
+  border-radius: 16px;
+  background: var(--surface-solid);
+  box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--brand-a) 60%, #0b1020);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.public-site.search-first .hero-carousel-slot .recommendation-carousel::before { display: none; }
+.public-site.search-first .hero-carousel-slot .recommendation-carousel > * { position: relative; }
+.public-site.search-first .hero-carousel-slot .recommendation-heading { margin-bottom: 10px; }
+.public-site.search-first .hero-carousel-slot .recommendation-heading span { font-size: 9px; letter-spacing: 1px; }
+.public-site.search-first .hero-carousel-slot .recommendation-heading h2 { display: block; margin: 3px 0 0; font-size: 12px; }
+.public-site.search-first .hero-carousel-slot .carousel-actions { position: static; transform: none; gap: 5px; }
+.public-site.search-first .hero-carousel-slot .carousel-nav { min-width: 24px; width: 24px; height: 24px; border-radius: 8px; }
+.public-site.search-first .hero-carousel-slot .recommendation-viewport { border-radius: 10px; }
+.public-site.search-first .hero-carousel-slot .recommendation-slide {
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0;
+}
+.public-site.search-first .hero-carousel-slot .recommendation-image,
+.public-site.search-first .hero-carousel-slot .recommendation-placeholder {
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  /* 基础样式在窄屏给图片设了 min-height:112px，不清掉会把浮层撑高 */
+  min-height: 0;
+  border-radius: 10px;
+}
+.public-site.search-first .hero-carousel-slot .recommendation-placeholder > span { font-size: 24px; }
+.public-site.search-first .hero-carousel-slot .recommendation-copy {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding-right: 0;
+}
+.public-site.search-first .hero-carousel-slot .recommendation-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 9px;
+}
+.public-site.search-first .hero-carousel-slot .recommendation-copy strong {
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.public-site.search-first .hero-carousel-slot .recommendation-copy > span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.public-site.search-first .hero-carousel-slot .carousel-dots { display: flex; margin-top: 9px; }
+
+/* 滚动后顶栏 + 分类共用一条全宽渐隐底衬：纯背景色，无边框/圆角/模糊。
+   盖住从下方经过的卡片文字，但两端和底部都淡出，不会读成「框」；
+   z-index 20 位于内容(z1)之上、分类(z21)与顶栏(z35)之下。 */
+.public-site.search-first.is-scrolled::before {
+  content: "";
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 220px;
+  background: linear-gradient(180deg,
+    var(--page-bg) 0%,
+    var(--page-bg) 66%,
+    transparent 100%);
+  opacity: 1;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+/* 向下浏览时整块吸顶区收起，卡片标题不会再和分类条叠在一起；
+   向上滚一点就回来，底衬跟着一起淡出。 */
+.public-site.search-first .hero-topbar,
+.public-site.search-first .navigation-left {
+  transition: transform 220ms ease, opacity 180ms ease;
+}
+
+.public-site.search-first.header-hidden .hero-topbar,
+.public-site.search-first.header-hidden .navigation-left {
+  transform: translateY(calc(-100% - 140px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.public-site.search-first.header-hidden.is-scrolled::before { opacity: 0; }
+
+/* 分类从左侧栏改为横向 pill，并在顶栏下方吸顶 */
+.public-site.search-first .navigation-layout {
+  display: block;
+  margin-top: 44px;
+  padding: 0;
+}
+
+/* 吸顶挂在外层容器上：内部的 sidebar 只有一行高，sticky 会过早失效 */
+.public-site.search-first .navigation-left {
+  position: sticky;
+  top: 96px;
+  z-index: 21;
+  margin-bottom: 24px;
+}
+
+.public-site.search-first .category-sidebar {
+  position: static;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.public-site.search-first .side-title,
+.public-site.search-first .side-stat { display: none; }
+
+/* 所有宽度都收成单行横滚：原来多行 pill 会把整个吸顶区撑到 ~130px，
+   滚到底部时卡片文字从 pill 之间透出来，看着像重叠。 */
+.public-site.search-first .category-sidebar .category-tabs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+
+.public-site.search-first .category-sidebar .category-tabs::-webkit-scrollbar { display: none; }
+
+/* 点击分类跳转时给吸顶区留出空隙，标题不会被盖在下面 */
+.public-site.search-first .category-section { scroll-margin-top: 156px; }
+
+.public-site.search-first .category-tabs button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
+  box-shadow: none !important;
+  font-size: 13px;
+  white-space: nowrap;
+  /* 底衬已负责对比，去掉逐颗 pill 的 blur，滚动时少一次合成 */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.public-site.search-first .category-tabs button.active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line)) !important;
+  box-shadow: none !important;
+}
+
+.public-site.search-first .cat-num { padding: 0 5px; font-size: 10px; }
+
+/* 收藏改图标网格 */
+.public-site.search-first .sections-shell { padding: 0; }
+.public-site.search-first .section-heading { margin-bottom: 14px; }
+.public-site.search-first .section-heading h2 { font-size: 19px; }
+
+.public-site.search-first .link-grid {
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px;
+}
+
+.public-site.search-first .link-card-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.public-site.search-first .link-card-top { flex-direction: column; gap: 6px; width: 100%; }
+
+.public-site.search-first .site-icon { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; }
+.public-site.search-first .site-icon img { width: 28px; height: 28px; }
+.public-site.search-first .site-icon span { font-size: 21px; }
+.public-site.search-first .link-name { flex: 0 1 auto; width: 100%; font-size: 13px; text-align: center; }
+
+.public-site.search-first .link-description {
+  min-height: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  -webkit-line-clamp: 1;
+}
+
+.public-site.search-first .link-card.has-favorite .link-card-link { padding-right: 10px; }
+
+@media (max-width: 1024px) {
+  .public-site.search-first .hero-main,
+  .public-site.search-first .hero-copy { text-align: center; }
+  .public-site.search-first .search-box { width: min(680px, 100%); }
+}
+
+@media (max-width: 640px) {
+  .public-site.search-first .hero-layout { padding-top: 6px; }
+  .public-site.search-first .hero-kinetic { font-size: clamp(26px, 7.6vw, 36px); letter-spacing: -1.2px; }
+  .public-site.search-first .search-box { min-height: 54px; margin-top: 18px; border-radius: 16px; }
+  .public-site.search-first .navigation-layout { margin-top: 30px; }
+  .public-site.search-first .navigation-left { margin-bottom: 18px; }
+  .public-site.search-first .search-box input { font-size: 15px; }
+
+  .public-site.search-first .search-box kbd { display: none; }
+  .public-site.search-first .hero-carousel-slot .recommendation-carousel { padding: 12px; }
+  .public-site.search-first .hero-carousel-slot .recommendation-slide { grid-template-columns: 56px minmax(0, 1fr); gap: 10px; min-height: 56px; }
+  .public-site.search-first .hero-carousel-slot .recommendation-image,
+  .public-site.search-first .hero-carousel-slot .recommendation-placeholder { width: 56px; height: 56px; }
+
+  .public-site.search-first.is-scrolled::before { height: 180px; }
+  .public-site.search-first .navigation-left { top: 80px; }
+  .public-site.search-first .category-sidebar .category-tabs { padding-bottom: 4px; }
+  .public-site.search-first .category-section { scroll-margin-top: 136px; }
+  /* 设计层的 .site-footer { padding:18px 0 } 覆盖了基础样式给悬浮控件预留的底部空间 */
+  .public-site.search-first .site-footer { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+
+  .public-site.search-first .link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .public-site.search-first .link-card-link { min-height: 104px; padding: 12px 8px; }
+}

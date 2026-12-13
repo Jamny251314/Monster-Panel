@@ -1,0 +1,23 @@
+name = "yunzhou-navigation"
+main = "./cloudflare/worker.js"
+compatibility_date = "2026-12-07"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*", "/uploads/*"]
+
+# 部署前执行 npx wrangler kv namespace create NAV_KV，并把返回的 id 填到下面。
+[[kv_namespaces]]
+binding = "NAV_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# RBAC 使用 D1 关系数据库。部署前执行：
+#   npx wrangler d1 create monster-panel
+# 并把 database_id 填到下面，然后执行：
+#   npx wrangler d1 execute monster-panel --remote --file=serverless/db/schema.sql
+[[d1_databases]]
+binding = "NAV_DB"
+database_name = "monster-panel"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
