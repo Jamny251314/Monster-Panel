@@ -299,25 +299,6 @@ npm run check    # 测试 + 构建，等价于 GitHub CI 的检查
 - Serverless 路由与 Cloudflare 平台适配
 - tweakcn 主题解析与注入防护
 
-## 上传到 GitHub 与代码检查
-
-`.github/workflows/ci.yml` 在 `push` / `pull_request` 时以 Node.js 24 执行 `npm ci`、`npm test`、`npm run build`，无需任何密钥。推送前本地执行 `npm run check` 即可得到一致结果。
-
-另外三个**手动触发**的工作流用于后续部署，不会干扰 CI：
-
-| 工作流 | 用途 | 需要的 Secrets |
-| --- | --- | --- |
-| `Deploy Vercel` | Vercel 生产部署 | `VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID` |
-| `Deploy Cloudflare` | Workers 部署 | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` |
-| `Docker Image` | 构建镜像并启动容器做健康检查 | 无 |
-
-推送前可按下面清单自查，确保仓库文件完整且不含隐私数据：
-
-- 必传文件：`index.html`、`package.json` / `package-lock.json`、`vite.config.js`、`src/`、`shared/`、`server/`、`serverless/`、`api/`、`cloudflare/`、`public/`、`tests/`、`Dockerfile`、`docker-compose.yml`、`vercel.json`、`wrangler.toml`、`.env.example`、`.dockerignore`、`.gitignore`、`DEPLOYMENT.md`、`README.md`、`.github/workflows/`。
-- 不应上传：`data/`、`dist/`、`node_modules/`、`.env`、`.dev.vars`、`.vercel/`、`.wrangler/`、`*.log`。这些路径均已在 `.gitignore` 中忽略。
-- 部署前检查：`wrangler.toml` 中的 KV Namespace ID 与 D1 `database_id` 仍是占位符，Cloudflare 部署前必须替换为真实值（CI 会拦截未替换的占位符）；Vercel / Cloudflare 的 `ADMIN_PASSWORD` 与各数据库/存储变量需在平台控制台配置，不要写进仓库文件。
-- 本地执行 `npm run check`（测试 + 构建）可得到与 GitHub CI 一致的结果。
-
 ## 界面与可访问性
 
 - **字号体系**：正文 `16px`，导航、按钮、标签、说明文字以 `14px` 为主，卡片上的一句话简介为 `13px` 以弱化层级，主要标题 `16–20px`；移动端正文与表单同样保持足够字号。
