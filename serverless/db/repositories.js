@@ -72,6 +72,19 @@ function mapFavorite(row) {
   };
 }
 
+function mapUserBookmark(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    url: row.url,
+    description: row.description || '',
+    userCategoryId: row.user_category_id || null,
+    userTagId: row.user_tag_id || null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
 function mapSubmission(row) {
   return {
     id: row.id,
@@ -576,6 +589,51 @@ export async function deleteFavoriteRecord(db, userId, linkId) {
   await db.run('DELETE FROM favorites WHERE user_id = ? AND link_id = ?', [userId, linkId]);
 }
 
+/* ------------------------------ 个人自建收藏 ------------------------------ */
+
+export async function findUserBookmark(db, userId, id) {
+  const rows = await db.all('SELECT * FROM user_bookmarks WHERE id = ? AND user_id = ?', [id, userId]);
+  return rows[0] ? mapUserBookmark(rows[0]) : null;
+}
+
+export async function listUserBookmarkRecords(db, userId) {
+  const rows = await db.all(
+    'SELECT * FROM user_bookmarks WHERE user_id = ? ORDER BY created_at DESC',
+    [userId],
+  );
+  return rows.map(mapUserBookmark);
+}
+
+export async function createUserBookmarkRecord(db, userId, {
+  name, url, description = '', userCategoryId = null, userTagId = null,
+}) {
+  const id = newId('ubm');
+  const timestamp = nowIso();
+  await db.run(
+    `INSERT INTO user_bookmarks
+      (id, user_id, name, url, description, user_category_id, user_tag_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, userId, name, url, description, userCategoryId, userTagId, timestamp, timestamp],
+  );
+  return findUserBookmark(db, userId, id);
+}
+
+export async function updateUserBookmarkRecord(db, userId, id, {
+  name, url, description = '', userCategoryId = null, userTagId = null,
+}) {
+  await db.run(
+    `UPDATE user_bookmarks
+      SET name = ?, url = ?, description = ?, user_category_id = ?, user_tag_id = ?, updated_at = ?
+      WHERE id = ? AND user_id = ?`,
+    [name, url, description, userCategoryId, userTagId, nowIso(), id, userId],
+  );
+  return findUserBookmark(db, userId, id);
+}
+
+export async function deleteUserBookmarkRecord(db, userId, id) {
+  await db.run('DELETE FROM user_bookmarks WHERE id = ? AND user_id = ?', [id, userId]);
+}
+
 /* ------------------------------ 站点提交 ------------------------------ */
 
 export async function createSubmissionRecord(db, userId, { name, url, description, categoryId, tabId }) {
@@ -633,9 +691,20 @@ export async function reviewSubmissionRecord(db, id, {
   reviewerId,
   reviewNote = '',
 }) {
-  await db.run(
-    'UPDATE submissions SET status = ?, reviewer_id = ?, review_note = ?, reviewed_at = ? WHERE id = ?',
+  const result = await db.run(
+    `UPDATE submissions SET status = ?, reviewer_id = ?, review_note = ?, reviewed_at = ?
+     WHERE id = ? AND status = 'pending'`,
     [status, reviewerId, reviewNote, nowIso(), id],
+  );
+  return result.changes > 0 ? findSubmissionById(db, id) : null;
+}
+
+export async function reopenSubmissionRecord(db, id) {
+  await db.run(
+    `UPDATE submissions
+     SET status = 'pending', reviewer_id = NULL, review_note = '', reviewed_at = NULL
+     WHERE id = ?`,
+    [id],
   );
   return findSubmissionById(db, id);
 }

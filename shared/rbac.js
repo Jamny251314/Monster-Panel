@@ -13,7 +13,7 @@ export const PERMISSIONS = [
   { code: 'content.view', name: '浏览公开分类', group: 'content', description: '查看公开展示的分类和站点' },
   { code: 'content.view_restricted', name: '浏览受限分类', group: 'content', description: '查看标记为登录可见或指定角色可见的分类' },
   { code: 'content.view_private', name: '查看私密书签', group: 'content', description: '查看被标记为私密的书签' },
-  { code: 'favorites.manage', name: '管理个人收藏', group: 'personal', description: '收藏和取消收藏站点' },
+  { code: 'favorites.manage', name: '管理个人收藏', group: 'personal', description: '收藏站点并新建、编辑或删除只属于自己的收藏' },
   { code: 'space.manage', name: '管理个人分类', group: 'personal', description: '创建个人分类和标签，整理自己的收藏' },
   { code: 'password.change_self', name: '修改自己的密码', group: 'personal', description: '修改当前登录账号的密码' },
   { code: 'submissions.create', name: '提交站点', group: 'submission', description: '向管理员提交新的站点' },

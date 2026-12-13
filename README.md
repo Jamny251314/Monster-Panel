@@ -2,6 +2,8 @@
 
 一个轻量、可自托管的个人/团队导航网站。支持一级分类横向导航 + 二级标签分组、站内搜索、推荐轮播、轻音乐播放器、明暗主题与可视化后台编辑。所有文案、分类、书签、外观都可在后台修改，并兼容导入/导出多种 JSON 书签格式（含 Card-Tab）。
 
+项目仓库：[Jamny251314/Monster-Panel](https://github.com/Jamny251314/Monster-Panel)
+
 ## 功能特性
 
 - **横向分类导航（一级/二级）**：顶部展示一级分类标签；进入分类后显示二级标签与链接分组。未搜索时仅展开当前一级分类，页面更紧凑；搜索时展示匹配结果。
@@ -13,7 +15,7 @@
 - **角色与权限（RBAC）**：内置游客、注册用户、管理员三类系统角色，支持自定义角色与权限组合；权限校验统一在后端路由拦截器完成，前端按权限编码控制菜单与按钮。
 - **分类可见级别**：每个分类可设置为 `public`（游客可见）、`authenticated`（登录可见）或 `role`（指定角色可见），旧数据自动按公开处理。
 - **游客浏览**：未登录可浏览公开分类；登录门禁保留“以游客身份浏览”入口。
-- **自助注册与个人空间**：可开关注册；注册用户拥有独立个人分类与标签，可收藏站点、修改自己的密码，个人分类与管理员的全站分类完全隔离。
+- **自助注册与个人空间**：可开关注册；注册用户可收藏站点，也可自建名称/网址保存为独立收藏，并在自己的空间里创建一级标题、二级标题来整理收藏，还可修改自己的密码；会员收藏与标题层级只存于自己的账号，不写入管理员的全站内容，管理员内容调整也不会改动会员的自建收藏。登录后这些内容会以「我的空间」分类显示在首页，按一级、二级标题分组展示，新增标题或收藏后自动切换过去。
 - **顶部账号菜单**：登录后出现「提交站点」主操作按钮与账号下拉菜单（我的空间、管理后台、退出登录），菜单项按权限控制显隐。
 - **移动端体验**：后台标签在窄屏下改为横向滑动胶囊导航，内容区独立滚动；表单输入在手机上使用 16px 字号，避免 iOS 聚焦自动缩放导致滑动受阻。
 - **字体与可读性**：采用现代字号体系（正文 16px、辅助信息 14px、卡片简介 13px、主要标题 16–20px），并针对明暗主题优化文字层级与对比度；小字号强调文字会自动适配自定义 tweakcn 主题，保持清晰可读。
@@ -23,17 +25,30 @@
 - **书签管理**：新增/编辑/删除/排序，支持私密书签；公开页面自动过滤私密链接及空分类/标签。
 - **AI 自动分类（MVP）**：在书签编辑中可一键“AI 自动分类”，根据名称/网址/简介推荐一级分类和可选二级标签（仅从现有分类中选择）。支持 Groq OpenAI 兼容接口；未配置 API Key 或调用失败时自动回退到本地规则/默认分类。
 - **JSON 导入/导出兼容**：
-  - 导出：完整站点备份 JSON、Card-Tab 格式 JSON。
+  - 导出：完整站点备份 JSON（`monster-panel-backup-日期.json`）、Card-Tab 格式 JSON。
   - 导入：支持本项目备份 JSON、Card-Tab 格式，以及常见“分类 + links/items/children”等结构；兼容 BOM、分类对象、URL 简写（如 `www.example.com`）等情况。
+  - 导入区支持**点击选择或拖拽文件**；旧版/跨平台备份缺失 `site.labels`、`appearance`、`revision` 等字段时会自动用默认配置补齐，损坏的备份会给出明确错误而不是被误判为书签数据。
   - 支持“替换”或“合并去重”两种导入方式（合并按分类名 + 规范化 URL 去重）。
-- **外观设置**：内置背景预设（如极光/薄雾），支持图片 URL 或本地上传；可分别调节明亮/暗夜模式遮罩；支持导入 tweakcn 主题（CSS / JSON / 分享链接）。
+- **外观设置**：内置背景预设（晴空蓝 / 浅雾紫 / 晨雾灰），支持图片 URL 或本地上传；可分别调节明亮/暗夜模式遮罩；支持导入 tweakcn 主题（CSS / JSON / 分享链接）。
 - **背景文字自适应**：根据背景预设或自定义图片亮度自动调整文字明暗色调，提升可读性（跨域图片无法取样时自动回退）。
-- **主题与体验**：明亮/暗夜/跟随系统三种模式，主题切换平滑过渡；同一浏览器多窗口同步；移动端状态栏颜色跟随主题。
-- **启动加载页**：使用轻量启动加载动画（替换原加载样式）。
+- **主题与体验**：明亮/暗夜/跟随系统三种模式，主题切换平滑过渡；品牌图标、按钮主色与光晕随明暗主题及 tweakcn 主题一起变化；同一浏览器多窗口同步；移动端状态栏颜色跟随主题。
+- **启动加载页**：使用与站点品牌一致的小怪兽加载动画，主题明暗自动适配。
 - **首页访问门禁**：打开站点先显示浅色动态登录页（背景为开发 / AI / 云服务 / 数据 / 设计 / 协作主题插画墙），可登录、注册或以游客身份浏览公开分类。
 - **权限与安全**：密码使用 PBKDF2-SHA-256 加盐哈希；登录限流；改密后其他会话失效；内容 revision 冲突检测防止覆盖；Cookie 为 `HttpOnly` + `SameSite=Lax`。
 - **图片上传校验**：仅允许 PNG/JPEG/WebP/GIF，按文件头签名校验，单张不超过 5 MB。
-- **多端部署**：本地 Node、Vercel、Cloudflare Workers 三种方式，共用前端与 API 路由逻辑。
+- **多端部署**：本地 Node、Docker、Vercel、Cloudflare Workers 四种方式，共用前端与 API 路由逻辑。
+
+## 界面预览
+
+| 首页（明亮） | 首页（暗夜） |
+| --- | --- |
+| ![首页明亮模式](docs/screenshots/home-light.png) | ![首页暗夜模式](docs/screenshots/home-dark.png) |
+
+| 网址导航列表 | 管理后台 - 外观背景 |
+| --- | --- |
+| ![网址导航列表](docs/screenshots/navigation.png) | ![管理后台 - 外观背景设置](docs/screenshots/admin-appearance.png) |
+
+> 截图来自本地默认数据环境（明亮 / 暗夜主题），仅用于展示布局；实际内容可在后台自行修改。
 
 ## 角色与权限
 
@@ -42,7 +57,7 @@
 | 角色 | 默认能力 |
 | --- | --- |
 | `guest` 游客 | 浏览公开分类 |
-| `user` 注册用户 | 浏览公开与登录可见分类、收藏、个人分类/标签、提交站点、修改自己的密码 |
+| `user` 注册用户 | 浏览公开与登录可见分类、收藏站点、自建个人收藏、个人分类/标签、提交站点、修改自己的密码 |
 | `admin` 管理员 | 全部权限：内容编辑/发布、图片上传、提交审核、用户与角色管理、站点设置、审计日志 |
 
 权限编码集中定义在 `shared/rbac.js`，后端路由通过 `permission` 字段声明所需权限，统一由 `serverless/router.js` 的 `requirePermission` 拦截；前端使用同一份权限编码控制入口和按钮显隐。新增权限时只需在 `shared/rbac.js` 中登记。
@@ -96,6 +111,15 @@ npm run build
 npm start
 ```
 
+### Docker 快速体验
+
+```bash
+cp .env.example .env      # 修改 ADMIN_PASSWORD 后再启动
+npm run docker:up         # 或 docker compose up -d --build
+```
+
+打开 `http://localhost:3001`。数据持久化在具名卷 `monster-panel-data`（对应容器内 `/app/data`），详见 [部署说明](./DEPLOYMENT.md#docker)。
+
 ## 管理后台
 
 登录后可以通过账号下拉菜单进入后台。后台左侧导航按“内容 / 运营 / 用户与权限 / 系统”分组，标签页会按当前账号的权限编码动态显示：
@@ -133,11 +157,12 @@ npm run dev
 
 ## 部署
 
-支持三种方式（共用同一套路由，内容存储不同，RBAC 都使用关系型数据库）。完整步骤见 [DEPLOYMENT.md](./DEPLOYMENT.md)。
+支持四种方式（共用同一套路由，内容存储不同，RBAC 都使用关系型数据库）。完整步骤见 [DEPLOYMENT.md](./DEPLOYMENT.md)。
 
 | 方式 | 内容/图片存储 | RBAC 数据库 | 适用场景 |
 | --- | --- | --- | --- |
 | 本地 Node | 本地 JSON + 文件系统（`data/`） | `node:sqlite`（`data/rbac.sqlite`） | 内网/个人服务器、快速体验 |
+| Docker | 容器内 `/app/data`（具名卷持久化） | `node:sqlite` | 一键自托管、NAS / VPS |
 | Vercel | Upstash Redis + Vercel Blob | Postgres | 一键部署、Serverless |
 | Cloudflare Workers | Workers KV | D1 | 边缘部署、免费额度友好 |
 
@@ -159,7 +184,22 @@ npm run dev
 - 若需重置管理员：删除 `data/rbac.sqlite` 后重启（站点内容不受影响）。
 - 可用 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 指定首次初始化账号。
 
-### 方式二：Vercel
+### 方式二：Docker
+
+使用仓库根目录的 `Dockerfile`（多阶段构建）与 `docker-compose.yml`：
+
+```bash
+cp .env.example .env
+# 编辑 .env，设置 ADMIN_PASSWORD（至少 8 位）与 SITE_URL
+npm run docker:up
+```
+
+- 镜像基于 `node:24-alpine`，运行时只安装生产依赖，以非 root 用户启动 `node server/index.js --production`。
+- `PORT`（宿主机映射，默认 3001）、`ADMIN_USERNAME`、`ADMIN_PASSWORD`、`SITE_URL` 均通过环境变量注入；HTTPS 反向代理下请把 `SITE_URL` 设为 `https://你的域名`，否则登录 Cookie 不会带 `Secure` 标记。
+- 站点内容、`rbac.sqlite` 与上传图片都落在 `/app/data`，由具名卷持久化；`HEALTHCHECK` 会探测 `/api/content`。
+- 常用命令：`npm run docker:build`、`npm run docker:up`、`npm run docker:down`；`docker compose logs -f` 查看日志。
+
+### 方式三：Vercel
 
 云端首次运行需要准备 Postgres 数据库，并**必须**设置 `ADMIN_PASSWORD`（8–128 位）。
 
@@ -178,7 +218,9 @@ Vercel 环境变量（常用）：
 
 首次请求 API 时会自动执行建表与权限目录同步。已有管理员后，修改 `ADMIN_PASSWORD` 不会覆盖现有密码。
 
-### 方式三：Cloudflare Workers
+`vercel.json` 已把 `/api/*` 与 `/uploads/*` 都重写到同一个 API 函数，因此上传到 Blob 的图片可以正常通过 `/uploads/文件名` 访问。
+
+### 方式四：Cloudflare Workers
 
 Cloudflare 版使用 KV 存内容/图片，D1 存 RBAC 数据。首次运行需要：
 
@@ -204,10 +246,10 @@ npm run cf:deploy
 ## 本地数据与迁移
 
 - 站点内容：`data/content.json`
-- RBAC 数据库：`data/rbac.sqlite`（用户、角色、权限、会话、审计、个人分类/标签、收藏、提交、设置）
+- RBAC 数据库：`data/rbac.sqlite`（用户、角色、权限、会话、审计、个人分类/标签、收藏、自建收藏、提交、设置）
 - 本地上传图片：`data/uploads/`
 
-迁移本地数据时，建议同时备份这三个位置。跨部署方式迁移时，可优先使用后台“导出备份 JSON / 导入 JSON”；用户与权限数据需按对应数据库单独迁移。
+迁移本地数据时，建议同时备份这三个位置。跨部署方式迁移时，可优先使用后台「导入备份」页的**导出本站完整备份 / 选择或拖入 JSON 文件 / 恢复此备份**流程，恢复后需点击「保存并发布」；用户与权限数据需按对应数据库单独迁移。备份解析逻辑集中在 `shared/backup.js`，会自动补齐旧版备份缺失的文案与外观字段。
 
 > 从旧版本升级：旧版 `data/auth.json` 中保存的单管理员密码**不再读取**。首次启动时会根据 `ADMIN_USERNAME` / `ADMIN_PASSWORD`（本地未设置密码时为 `admin123`）在 `data/rbac.sqlite` 中创建管理员；确认新账号可以登录后，可自行删除 `data/auth.json`。站点内容 `data/content.json` 与 `data/uploads/` 会继续沿用。
 
@@ -219,15 +261,21 @@ npm run cf:deploy
 │   ├── components/          # 页面与后台组件（PublicSite/AdminPanel/LoginScreen 等）
 │   ├── hooks/               # 主题等 hooks
 │   └── lib/                 # API 客户端/工具
-├── public/                  # 静态资源（登录页插画、robots.txt）
+├── public/                  # 静态资源（favicon、登录页插画、robots.txt）
 ├── server/                  # 本地 Node/Express 服务与 SQLite 初始化
 ├── serverless/              # Vercel / Cloudflare 共用 API 路由、RBAC 服务与平台适配
 │   └── db/                  # 数据库适配层、建表 SQL、仓储与初始化
 ├── cloudflare/              # Cloudflare Worker 入口
 ├── api/                     # Vercel API 入口
 ├── shared/                  # 前后端共享逻辑（RBAC/可见性/默认内容/校验/导入导出/AI分类等）
+│   └── backup.js            # 备份 JSON 解析、旧版兼容与数据校验
 ├── tests/                   # node --test 测试
-├── .github/workflows/       # CI / 部署工作流
+├── docs/screenshots/        # README 中展示的界面截图
+├── .github/workflows/       # CI / 部署 / Docker 镜像检查工作流
+├── Dockerfile               # 多阶段镜像构建
+├── docker-compose.yml       # 本地/服务器一键自托管
+├── .dockerignore
+├── .env.example             # 环境变量模板
 ├── DEPLOYMENT.md            # 部署说明
 └── README.md
 ```
@@ -238,17 +286,37 @@ npm run cf:deploy
 npm run dev      # 本地开发（前端 + 本地 API）
 npm run build    # 构建前端
 npm test         # 运行测试（node --test tests/*.test.js）
+npm run check    # 测试 + 构建，等价于 GitHub CI 的检查
 ```
 
 当前测试覆盖（部分）：
 - 游客/注册用户/管理员权限与分类可见级别
-- 个人空间、收藏、站点提交与审核
+- 个人空间、收藏、自建独立收藏、站点提交与审核
 - 用户、角色、注册开关与审计日志
 - 密码哈希、初始化幂等与改密会话失效
 - 内容存储与 revision 冲突
-- Card-Tab/兼容导入导出与数据校验
+- **备份 JSON 解析**：信封/裸内容/旧版残缺字段/BOM/包装格式/损坏文件，以及 Card-Tab 兼容导入导出与数据校验
 - Serverless 路由与 Cloudflare 平台适配
 - tweakcn 主题解析与注入防护
+
+## 上传到 GitHub 与代码检查
+
+`.github/workflows/ci.yml` 在 `push` / `pull_request` 时以 Node.js 24 执行 `npm ci`、`npm test`、`npm run build`，无需任何密钥。推送前本地执行 `npm run check` 即可得到一致结果。
+
+另外三个**手动触发**的工作流用于后续部署，不会干扰 CI：
+
+| 工作流 | 用途 | 需要的 Secrets |
+| --- | --- | --- |
+| `Deploy Vercel` | Vercel 生产部署 | `VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID` |
+| `Deploy Cloudflare` | Workers 部署 | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` |
+| `Docker Image` | 构建镜像并启动容器做健康检查 | 无 |
+
+推送前可按下面清单自查，确保仓库文件完整且不含隐私数据：
+
+- 必传文件：`index.html`、`package.json` / `package-lock.json`、`vite.config.js`、`src/`、`shared/`、`server/`、`serverless/`、`api/`、`cloudflare/`、`public/`、`tests/`、`Dockerfile`、`docker-compose.yml`、`vercel.json`、`wrangler.toml`、`.env.example`、`.dockerignore`、`.gitignore`、`DEPLOYMENT.md`、`README.md`、`.github/workflows/`。
+- 不应上传：`data/`、`dist/`、`node_modules/`、`.env`、`.dev.vars`、`.vercel/`、`.wrangler/`、`*.log`。这些路径均已在 `.gitignore` 中忽略。
+- 部署前检查：`wrangler.toml` 中的 KV Namespace ID 与 D1 `database_id` 仍是占位符，Cloudflare 部署前必须替换为真实值（CI 会拦截未替换的占位符）；Vercel / Cloudflare 的 `ADMIN_PASSWORD` 与各数据库/存储变量需在平台控制台配置，不要写进仓库文件。
+- 本地执行 `npm run check`（测试 + 构建）可得到与 GitHub CI 一致的结果。
 
 ## 界面与可访问性
 
@@ -260,22 +328,28 @@ npm test         # 运行测试（node --test tests/*.test.js）
 
 ## 常见问题
 
-### 1. 本地上传图片失败
+### 1. 备份 JSON 无法导入
+- 导入区支持点击选择或直接把 `.json` 文件拖进虚线框；导入后先看预览的分类/书签数量，再点「恢复此备份」，最后点「保存并发布」。
+- 旧版备份缺少 `site.labels`、`appearance`、`revision` 等字段时会自动补齐；若提示「备份内容校验失败」，按错误信息修正对应书签/分类字段。
+- 提示「备份文件缺少完整的 content 内容」说明文件被截断或结构不兼容；提示「文件不是有效的 JSON」说明内容不是完整 JSON（可检查 BOM 与下载是否完整）。
+- 上传的图片不包含在 JSON 中，跨服务器迁移请同时备份 `data/uploads/`；用户与权限数据不会随备份 JSON 迁移。
+
+### 2. 本地上传图片失败
 - 确认已登录并拥有 `uploads.manage` 权限
 - 图片格式仅支持 PNG/JPEG/WebP/GIF，且 <= 5MB
 - Vercel 部署时需配置 `BLOB_READ_WRITE_TOKEN`
 - 上传后需要点击“保存并发布”
 
-### 2. 网络图片 URL 设置后不显示
+### 3. 网络图片 URL 设置后不显示
 - 优先使用 `https://` 图片直链（HTTPS 页面加载 `http://` 图片会被浏览器拦截）
 - 确认图片地址可直接访问（不是网页地址、无防盗链/鉴权限制）
 - 背景图可显示但文字对比度异常时，可调节遮罩；跨域图片无法采样亮度会自动回退
 
-### 3. `/api/session` 返回什么？
+### 4. `/api/session` 返回什么？
 - 未登录时返回 `200 { "authenticated": false, "roles": ["guest"], ... }`，用于前端静默判断登录态。
 - 游客可正常访问 `/api/content`，只会返回公开分类；访问无权限的管理接口返回 `401`（未登录）或 `403`（已登录但权限不足）。
 
-### 4. 浏览器里看到 favicon 403 / 扩展日志
+### 5. 浏览器里看到 favicon 403 / 扩展日志
 - `stackoverflow.com/favicon.ico 403` 等通常是目标站点的防盗链/跨站策略，不是本项目代码错误。
 - `Favorites content script loaded` 一类通常是浏览器扩展注入日志。
 

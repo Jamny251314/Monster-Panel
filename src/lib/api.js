@@ -1,3 +1,11 @@
+let unauthorizedHandler = null;
+let handlingUnauthorized = false;
+
+// 登录/退出接口的 401 由调用方自行处理，避免把“密码错误”当成会话失效。
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
 async function request(path, options = {}) {
   const response = await fetch(path, {
     credentials: 'same-origin',
@@ -13,6 +21,22 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const error = new Error(data.error || '请求失败，请稍后重试');
     error.status = response.status;
+    if (
+      response.status === 401
+      && unauthorizedHandler
+      && !handlingUnauthorized
+      && path !== '/api/login'
+      && path !== '/api/logout'
+    ) {
+      handlingUnauthorized = true;
+      try {
+        await unauthorizedHandler(error);
+      } catch {
+        // 清理会话失败时仍然抛出原始请求错误。
+      } finally {
+        handlingUnauthorized = false;
+      }
+    }
     throw error;
   }
   return data;
@@ -31,6 +55,9 @@ export const api = {
   getPersonalSpace: () => request('/api/me/space'),
   addFavorite: (linkId, userCategoryId = null, userTagId = null) => request('/api/me/favorites', jsonBody('POST', { linkId, userCategoryId, userTagId })),
   removeFavorite: (linkId) => request(`/api/me/favorites/${encodeURIComponent(linkId)}`, { method: 'DELETE' }),
+  createPersonalBookmark: (payload) => request('/api/me/bookmarks', jsonBody('POST', payload)),
+  updatePersonalBookmark: (id, payload) => request(`/api/me/bookmarks/${encodeURIComponent(id)}`, jsonBody('PUT', payload)),
+  deletePersonalBookmark: (id) => request(`/api/me/bookmarks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   createPersonalCategory: (name) => request('/api/me/categories', jsonBody('POST', { name })),
   updatePersonalCategory: (id, name) => request(`/api/me/categories/${encodeURIComponent(id)}`, jsonBody('PUT', { name })),
   deletePersonalCategory: (id) => request(`/api/me/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),

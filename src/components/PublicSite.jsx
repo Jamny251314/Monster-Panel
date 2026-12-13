@@ -1,27 +1,26 @@
-﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUp, ChevronDown, ChevronLeft, ChevronRight, FolderHeart, LockKeyhole, LogIn, LogOut, Music2, Pause, Play,
   Search, Send, Settings2, SkipBack, SkipForward, Star, Volume2, X,
 } from 'lucide-react';
 import ThemeControl from './ThemeControl.jsx';
+import MonsterLogo from './MonsterLogo.jsx';
 import { startThemeTransition } from '../lib/theme-transition.js';
 import { tweakcnToCss } from '../../shared/tweakcn.js';
 
-function Brand() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
-      <path d="M8 27V10l10 12 10-12v17" />
-    </svg>
-  );
-}
+const MY_SPACE_CATEGORY_ID = 'my-space';
 
 function LinkCard({ link, privateLabel, canFavorite = false, isFavorite = false, onToggleFavorite }) {
   const [iconFailed, setIconFailed] = useState(false);
   let fallbackIcon = '';
+  let fallbackHost = '';
   try {
-    fallbackIcon = `${new URL(link.url).origin}/favicon.ico`;
+    const parsedUrl = new URL(link.url);
+    fallbackIcon = `${parsedUrl.origin}/favicon.ico`;
+    fallbackHost = parsedUrl.hostname;
   } catch {
     fallbackIcon = '';
+    fallbackHost = '';
   }
   const icon = link.icon || fallbackIcon;
   return (
@@ -38,7 +37,7 @@ function LinkCard({ link, privateLabel, canFavorite = false, isFavorite = false,
           <span className="link-name">{link.name}</span>
           {link.isPrivate && <LockKeyhole className="private-icon" size={12} aria-label={privateLabel} />}
         </span>
-        <span className="link-description">{link.description || new URL(link.url).hostname}</span>
+        <span className="link-description">{link.description || fallbackHost || link.url}</span>
       </a>
       {canFavorite && (
         <button
@@ -50,6 +49,87 @@ function LinkCard({ link, privateLabel, canFavorite = false, isFavorite = false,
         >
           <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
         </button>
+      )}
+    </div>
+  );
+}
+
+function PersonalSpaceGrid({ categories, links, labels, searching }) {
+  const uncategorizedLabel = labels.uncategorized || '未分组';
+  const categoryGroups = categories.map((category) => {
+    const categoryLinks = links.filter((link) => link.personalCategoryId === category.id);
+    const tagGroups = (category.tags || []).map((tag) => ({
+      id: tag.id,
+      name: tag.name,
+      links: categoryLinks.filter((link) => link.personalTagId === tag.id),
+    }));
+    return {
+      id: category.id,
+      name: category.name,
+      total: categoryLinks.length,
+      tags: searching ? tagGroups.filter((tag) => tag.links.length > 0) : tagGroups,
+      untagged: categoryLinks.filter((link) => !link.personalTagId),
+    };
+  }).filter((group) => !searching || group.total > 0);
+
+  const unassigned = links.filter((link) => !link.personalCategoryId);
+
+  const renderCards = (groupLinks) => (
+    <div className="link-grid">
+      {groupLinks.map((link) => (
+        <LinkCard link={link} privateLabel={labels.private} key={link.id} />
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="personal-space">
+      {categoryGroups.map((group) => (
+        <div className="secondary-group" key={group.id}>
+          <div className="secondary-heading">
+            <h3>{group.name}</h3>
+            <span>{group.total}</span>
+          </div>
+          {group.tags.map((tag) => (
+            <div className="secondary-subgroup" key={tag.id}>
+              <div className="secondary-heading secondary-heading-sub">
+                <h4>{tag.name}</h4>
+                <span>{tag.links.length}</span>
+              </div>
+              {tag.links.length
+                ? renderCards(tag.links)
+                : <p className="personal-empty-note">这个二级标题下还没有收藏。</p>}
+            </div>
+          ))}
+          {group.untagged.length > 0 && (
+            <div className="secondary-subgroup">
+              {group.tags.length > 0 && (
+                <div className="secondary-heading secondary-heading-sub">
+                  <h4>{uncategorizedLabel}</h4>
+                  <span>{group.untagged.length}</span>
+                </div>
+              )}
+              {renderCards(group.untagged)}
+            </div>
+          )}
+          {!group.tags.length && !group.untagged.length && (
+            <p className="personal-empty-note">这个一级标题下还没有收藏。</p>
+          )}
+        </div>
+      ))}
+
+      {unassigned.length > 0 && (
+        <div className="secondary-group">
+          <div className="secondary-heading">
+            <h3>{uncategorizedLabel}</h3>
+            <span>{unassigned.length}</span>
+          </div>
+          {renderCards(unassigned)}
+        </div>
+      )}
+
+      {!categoryGroups.length && !unassigned.length && (
+        <p className="empty-category">打开「我的空间」，创建一级、二级标题并添加收藏。</p>
       )}
     </div>
   );
@@ -131,11 +211,12 @@ function RecommendationCarousel({ recommendation }) {
 
   useEffect(() => {
     if (paused || count <= 1) return undefined;
-    const timer = window.setInterval(() => {
+    // 跟随 index 重启，手动切换后也会重新计时
+    const timer = window.setTimeout(() => {
       setIndex((current) => (current + 1) % count);
     }, 3800);
-    return () => window.clearInterval(timer);
-  }, [paused, count]);
+    return () => window.clearTimeout(timer);
+  }, [paused, count, index]);
 
   if (!count) return null;
   const safeIndex = Math.min(index, count - 1);
@@ -204,11 +285,28 @@ function RecommendationCarousel({ recommendation }) {
   );
 }
 
-const MUSIC_SOURCES = [
-  { id: 'hot', name: '最新热歌', note: '网易云热歌榜', api: 'https://api.injahow.cn/meting/?server=netease&type=playlist&id=3778678' },
-  { id: 'new', name: '飙升热门', note: '网易云飙升榜', api: 'https://api.injahow.cn/meting/?server=netease&type=playlist&id=19723756' },
-  { id: 'light', name: '轻音乐', note: '轻音乐歌单', api: 'https://api.injahow.cn/meting/?server=netease&type=playlist&id=26467411' },
+const MUSIC_ENDPOINTS = [
+  // qijieya usually resolves to the full-length netease stream, while injahow
+  // sometimes returns a 30s preview for the same song id. Prefer the full one.
+  { id: 'qijieya', base: 'https://api.qijieya.cn/meting/' },
+  { id: 'injahow', base: 'https://api.injahow.cn/meting/' },
 ];
+
+const MUSIC_SOURCES = [
+  { id: 'hot', name: '最新热歌', note: '网易云热歌榜', playlistId: '3778678' },
+  { id: 'new', name: '飙升热门', note: '网易云飙升榜', playlistId: '19723756' },
+  { id: 'light', name: '轻音乐', note: '轻音乐歌单', playlistId: '26467411' },
+];
+
+const MUSIC_SOURCE_CACHE = new Map();
+const MUSIC_FALLBACK_URL = 'https://api.uomg.com/api/rand.music?sort=%E7%83%AD%E6%AD%8C%E6%A6%9C&format=json';
+const SAFE_FALLBACK_TRACKS = [1, 2, 3, 4, 5].map((index) => ({
+  title: `轻音乐 · 备用曲目 ${index}`,
+  artist: 'SoundHelix 免费曲库',
+  url: `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${index}.mp3`,
+  urls: [`https://www.soundhelix.com/examples/mp3/SoundHelix-Song-${index}.mp3`],
+  pic: '',
+}));
 
 function dailySeed() {
   const now = new Date();
@@ -218,19 +316,128 @@ function dailySeed() {
   return y * 1000 + day;
 }
 
+function normalizeAudioUrl(value) {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  const withProtocol = trimmed.startsWith('//') ? `https:${trimmed}` : trimmed;
+  if (!/^https?:\/\//i.test(withProtocol)) return '';
+  return withProtocol.replace(/^http:\/\//i, 'https://');
+}
+
+function extractTrackId(url) {
+  if (!url) return '';
+  try {
+    const parsed = new URL(url);
+    const id = parsed.searchParams.get('id');
+    if (id && /^\d+$/.test(id)) return id;
+  } catch {
+    // ignore invalid urls
+  }
+  return '';
+}
+
+function buildMusicTrack(item) {
+  if (!item || typeof item !== 'object') return null;
+  const title = String(item.name || item.song || item.title || '').trim();
+  const artist = String(item.artist || item.singer || item.author || '未知歌手').trim();
+  const rawUrl = normalizeAudioUrl(item.url || item.link);
+  const trackId = extractTrackId(rawUrl) || (item.id ? String(item.id) : '');
+  const urls = [];
+  if (trackId) {
+    MUSIC_ENDPOINTS.forEach((endpoint) => {
+      const candidate = `${endpoint.base}?server=netease&type=url&id=${encodeURIComponent(trackId)}`;
+      if (!urls.includes(candidate)) urls.push(candidate);
+    });
+  }
+  if (rawUrl && !urls.includes(rawUrl)) urls.push(rawUrl);
+  if (!title || !urls.length) return null;
+  return {
+    title,
+    artist: artist || '未知歌手',
+    url: urls[0],
+    urls,
+    pic: normalizeAudioUrl(item.pic || item.cover),
+  };
+}
+
 function pickDailyTracks(tracks, count = 12) {
   if (!Array.isArray(tracks) || tracks.length === 0) return [];
+  const seen = new Set();
+  const normalized = tracks
+    .map(buildMusicTrack)
+    .filter((track) => {
+      if (!track) return false;
+      const key = `${track.title}|${track.artist}|${track.id || ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  if (!normalized.length) return [];
   const seed = dailySeed();
-  const scored = tracks
-    .filter((t) => t && t.url && t.name)
-    .map((t, i) => ({ t, score: ((i + 1) * 9301 + seed * 49297) % 233280 }));
-  scored.sort((a, b) => a.score - b.score);
-  return scored.slice(0, Math.min(count, scored.length)).map(({ t }) => ({
-    title: t.name,
-    artist: t.artist || '未知歌手',
-    url: t.url,
-    pic: t.pic || '',
-  }));
+  const scored = normalized
+    .map((track, i) => ({ track, score: ((i + 1) * 9301 + seed * 49297) % 233280 }))
+    .sort((a, b) => a.score - b.score);
+  return scored.slice(0, Math.min(count, scored.length)).map(({ track }) => track);
+}
+
+async function fetchMusicJson(url, signal) {
+  const res = await fetch(url, { signal, mode: 'cors', cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function loadMetingTracks(station, endpoint, signal) {
+  const url = `${endpoint.base}?server=netease&type=playlist&id=${encodeURIComponent(station.playlistId)}`;
+  const data = await fetchMusicJson(url, signal);
+  return pickDailyTracks(Array.isArray(data) ? data : []);
+}
+
+async function loadRandomFallbackTracks(signal) {
+  const results = await Promise.all(
+    Array.from({ length: 5 }, () => fetchMusicJson(MUSIC_FALLBACK_URL, signal).catch(() => null)),
+  );
+  const items = results.flatMap((payload) => {
+    const data = payload?.data;
+    if (Array.isArray(data)) return data;
+    return data ? [data] : [];
+  });
+  return pickDailyTracks(items);
+}
+
+async function loadStationTracks(station, signal) {
+  const cacheKey = `${dailySeed()}:${station.id}`;
+  const cached = MUSIC_SOURCE_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  for (const endpoint of MUSIC_ENDPOINTS) {
+    try {
+      const tracks = await loadMetingTracks(station, endpoint, signal);
+      if (tracks.length) {
+        const result = { tracks, notice: '' };
+        MUSIC_SOURCE_CACHE.set(cacheKey, result);
+        return result;
+      }
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      // Try the next independent meting mirror.
+    }
+  }
+
+  try {
+    const tracks = await loadRandomFallbackTracks(signal);
+    if (tracks.length) {
+      const result = { tracks, notice: '主音源暂时不可用，已自动切换到备用免费音源' };
+      MUSIC_SOURCE_CACHE.set(cacheKey, result);
+      return result;
+    }
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+  }
+
+  const result = { tracks: SAFE_FALLBACK_TRACKS, notice: '在线音源暂时不可用，已使用备用曲目' };
+  MUSIC_SOURCE_CACHE.set(cacheKey, result);
+  return result;
 }
 
 function formatTime(value) {
@@ -240,62 +447,116 @@ function formatTime(value) {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
+function FlowText({ text = '', threshold = 14, className = '' }) {
+  const content = String(text || '');
+  const scrolling = content.length > threshold;
+  return (
+    <span className={`music-flow-text${scrolling ? ' is-scrolling' : ''}${className ? ` ${className}` : ''}`} title={content}>
+      <span className="music-flow-inner">
+        <span>{content}</span>
+        {scrolling && <span aria-hidden="true">{content}</span>}
+      </span>
+    </span>
+  );
+}
+
+const MUSIC_PLAYER_PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='92' height='92'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236366f1'/><stop offset='1' stop-color='%23a855f7'/></linearGradient></defs><rect width='92' height='92' rx='20' fill='url(%23g)'/><text x='46' y='63' font-size='46' text-anchor='middle' fill='white' font-family='sans-serif'>♪</text></svg>";
+
 function MusicPlayer() {
   const audioRef = useRef(null);
+  const playerRef = useRef(null);
   const shouldAutoPlayRef = useRef(false);
-  const [open, setOpen] = useState(false);
-  const [sourceId, setSourceId] = useState('hot');
+  const playIntentRef = useRef(false);
+  const failureStreakRef = useRef(0);
+  const lastFailedSrcRef = useRef('');
+
+  const [mode, setMode] = useState('edge'); // edge | mini | panel，默认收起为边缘气泡
   const [tracks, setTracks] = useState([]);
   const [trackIndex, setTrackIndex] = useState(0);
+  const [urlAttempt, setUrlAttempt] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(0.7);
+  const [volume, setVolume] = useState(0.8);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [listOpen, setListOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState('light');
+
+  const source = MUSIC_SOURCES[0];
   const track = tracks[trackIndex] || null;
-  const source = MUSIC_SOURCES.find((item) => item.id === sourceId) || MUSIC_SOURCES[0];
+  const trackUrls = track?.urls?.length ? track.urls : (track?.url ? [track.url] : []);
+  const currentSrc = trackUrls[urlAttempt] || '';
+
+  useEffect(() => {
+    const syncTheme = () => {
+      const rootTheme = document.documentElement.dataset.theme;
+      const dark = rootTheme === 'dark'
+        || (rootTheme !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+      setThemeMode(dark ? 'dark' : 'light');
+    };
+    syncTheme();
+    const mediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (mediaQuery) {
+      if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', syncTheme);
+      else if (mediaQuery.addListener) mediaQuery.addListener(syncTheme);
+    }
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      if (mediaQuery) {
+        if (mediaQuery.removeEventListener) mediaQuery.removeEventListener('change', syncTheme);
+        else if (mediaQuery.removeListener) mediaQuery.removeListener(syncTheme);
+      }
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const order = [source, ...MUSIC_SOURCES.filter((item) => item.id !== source.id)];
-        let picked = [];
-        let used = source;
-        for (const candidate of order) {
-          try {
-            const res = await fetch(candidate.api);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            picked = pickDailyTracks(Array.isArray(data) ? data : []);
-            if (picked.length) { used = candidate; break; }
-          } catch {
-            // try next source
-          }
-        }
-        if (!picked.length) throw new Error('empty');
-        if (!cancelled) {
-          setTracks(picked);
-          setTrackIndex(0);
-          if (used.id !== source.id) setError(`已切换到${used.name}（原来源不可用）`);
-        }
-      } catch {
-        if (!cancelled) {
-          setError('音乐加载失败，可稍后重试');
-          setTracks([
-            { title: '轻音乐电台', artist: '在线电台', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', pic: '' },
-          ]);
-        }
-      } finally {
+    const controller = new AbortController();
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    playIntentRef.current = false;
+    shouldAutoPlayRef.current = false;
+    failureStreakRef.current = 0;
+    lastFailedSrcRef.current = '';
+    setPlaying(false);
+    setTracks([]);
+    setTrackIndex(0);
+    setUrlAttempt(0);
+    setCurrentTime(0);
+    setDuration(0);
+    setLoading(true);
+    setError('');
+    setNotice('');
+
+    // Keep original free music source access unchanged: same station pipeline + fallbacks.
+    loadStationTracks(source, controller.signal)
+      .then((result) => {
+        if (cancelled) return;
+        setTracks(result.tracks || []);
+        if (result.notice) setNotice(result.notice);
+      })
+      .catch((loadError) => {
+        if (cancelled || loadError?.name === 'AbortError') return;
+        setError('音乐加载失败，已使用备用曲目');
+        setTracks(SAFE_FALLBACK_TRACKS);
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false);
-      }
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
     };
-    load();
-    return () => { cancelled = true; };
-  }, [sourceId]);
+  }, [source]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -305,142 +566,225 @@ function MusicPlayer() {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !track) return;
-    audio.load();
+    if (!audio || !currentSrc) return;
     setCurrentTime(0);
     setDuration(0);
-    if (shouldAutoPlayRef.current || playing) {
+    audio.load();
+    if (shouldAutoPlayRef.current || playIntentRef.current) {
       shouldAutoPlayRef.current = false;
-      audio.play().catch(() => setPlaying(false));
+      const promise = audio.play();
+      if (promise && typeof promise.catch === 'function') promise.catch(handlePlaybackError);
     }
-  }, [trackIndex, track?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSrc]);
 
-  const togglePlay = async () => {
-    const audio = audioRef.current;
-    if (!audio || !track) return;
-    if (playing) {
-      audio.pause();
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const target = event.target;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+      if (event.code === 'Space') {
+        event.preventDefault();
+        togglePlay();
+      } else if (event.code === 'ArrowLeft') {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.currentTime = Math.max(0, (audio.currentTime || 0) - 5);
+      } else if (event.code === 'ArrowRight') {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.currentTime = Math.min(audio.duration || 0, (audio.currentTime || 0) + 5);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  function handleAudioFailure() {
+    if (!currentSrc || lastFailedSrcRef.current === currentSrc) return;
+    lastFailedSrcRef.current = currentSrc;
+    const nextAttempt = urlAttempt + 1;
+    if (nextAttempt < trackUrls.length) {
+      shouldAutoPlayRef.current = playIntentRef.current;
+      setUrlAttempt(nextAttempt);
+      setNotice('当前线路不可用，正在切换备用线路…');
+      return;
+    }
+    failureStreakRef.current += 1;
+    if (failureStreakRef.current > 8 || tracks.length <= 1) {
+      playIntentRef.current = false;
+      setPlaying(false);
+      setError('暂时无法播放，请稍后再试');
+      setNotice('');
+      return;
+    }
+    setNotice('当前曲目暂时无法播放，自动切换下一首');
+    changeTrack(trackIndex + 1, playIntentRef.current);
+  }
+
+  function handlePlaybackError(playError) {
+    if (playError?.name === 'NotAllowedError') {
+      playIntentRef.current = false;
       setPlaying(false);
       return;
     }
+    handleAudioFailure();
+  }
+
+  function handlePlaying() {
+    playIntentRef.current = true;
+    failureStreakRef.current = 0;
+    lastFailedSrcRef.current = '';
+    setPlaying(true);
+    setNotice('');
+    setError('');
+  }
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio || !track || !currentSrc) return;
+    if (playing) {
+      audio.pause();
+      playIntentRef.current = false;
+      setPlaying(false);
+      return;
+    }
+    playIntentRef.current = true;
     try {
       await audio.play();
       setPlaying(true);
-    } catch {
-      setPlaying(false);
+    } catch (playError) {
+      handlePlaybackError(playError);
     }
   };
 
-  const changeTrack = (nextIndex, autoplay = playing) => {
+  const changeTrack = (nextIndex, autoplay = playIntentRef.current) => {
     const count = tracks.length;
     if (!count) return;
+    const next = ((nextIndex % count) + count) % count;
+    playIntentRef.current = autoplay;
     shouldAutoPlayRef.current = autoplay;
-    if (autoplay) setPlaying(true);
-    setTrackIndex((nextIndex + count) % count);
+    lastFailedSrcRef.current = '';
+    setPlaying(autoplay);
+    setUrlAttempt(0);
+    setTrackIndex(next);
   };
 
+  const selectTrack = (nextIndex) => {
+    failureStreakRef.current = 0;
+    lastFailedSrcRef.current = '';
+    setError('');
+    setNotice('');
+    changeTrack(nextIndex, true);
+  };
+
+  const onSeek = (event) => {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    audio.currentTime = ratio * audio.duration;
+    setCurrentTime(audio.currentTime);
+  };
+
+  const cover = track?.pic || MUSIC_PLAYER_PLACEHOLDER;
+  const title = loading ? '正在加载音乐…' : (track?.title || '暂无可播放音乐');
+  const artist = track?.artist || (error || notice || '免费音源每日推荐');
+  const progress = duration ? (currentTime / duration) * 100 : 0;
+
   return (
-    <div className={`music-player glass-panel ${open ? 'open' : ''}`}>
-      {track?.url ? (
-        <audio
-          ref={audioRef}
-          src={track.url}
-          preload="none"
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-          onEnded={() => changeTrack(trackIndex + 1, true)}
-          onPause={() => setPlaying(false)}
-          onPlay={() => setPlaying(true)}
-          onError={() => { if (tracks.length > 1) changeTrack(trackIndex + 1, playing); }}
-        />
-      ) : null}
-      <button type="button" className="music-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <Music2 size={16} />
-        <span>{open ? '收起音乐' : '今日音乐'}</span>
-        {!open && tracks.length > 0 && <span className="music-badge">每日推荐</span>}
+    <div
+      className={`music-player state-${mode}${playing ? ' playing' : ''}`}
+      id="music-player"
+      data-theme={themeMode}
+      ref={playerRef}
+      aria-label="悬浮音乐播放器"
+    >
+      <audio
+        ref={audioRef}
+        src={currentSrc || undefined}
+        preload="metadata"
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => {
+          const value = event.currentTarget.duration;
+          setDuration(Number.isFinite(value) ? value : 0);
+          failureStreakRef.current = 0;
+          lastFailedSrcRef.current = '';
+        }}
+        onEnded={() => changeTrack(trackIndex + 1, true)}
+        onPause={() => setPlaying(false)}
+        onPlay={() => setPlaying(true)}
+        onPlaying={handlePlaying}
+        onError={handleAudioFailure}
+      />
+
+      <button type="button" className="music-edge" onClick={() => setMode('mini')} title="展开播放器" aria-label="展开播放器">
+        <img className="music-edge-cover" src={cover} alt="" />
+        <span className="music-eq" aria-hidden="true"><i /><i /><i /></span>
       </button>
-      {open && (
-        <div className="music-body">
-          <div className="music-source-tabs" aria-label="音乐来源">
-            {MUSIC_SOURCES.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={item.id === sourceId ? 'active' : ''}
-                onClick={() => { if (item.id !== sourceId) { setPlaying(false); shouldAutoPlayRef.current = false; setSourceId(item.id); } }}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-          <div className="music-meta">
-            <div className="music-title-marquee" title={track?.title || '暂无可播放音乐'}>
-              <div className={track?.title && track.title.length > 14 ? 'music-title-track is-scrolling' : 'music-title-track'}>
-                <span>{loading ? '正在加载每日推荐...' : (track?.title || '暂无可播放音乐')}</span>
-                {track?.title && track.title.length > 14 && <span aria-hidden="true">{track.title}</span>}
-              </div>
-            </div>
-            <span className="music-artist-line">{track?.artist || (error || `${source.note} ? 每日自动刷新`)}</span>
-          </div>
-          <div className="music-progress-row">
-            <input
-              className="music-progress"
-              type="range"
-              min="0"
-              max={duration || 0}
-              step="1"
-              value={Math.min(currentTime, duration || 0)}
-              onChange={(e) => {
-                const audio = audioRef.current;
-                if (!audio) return;
-                audio.currentTime = Number(e.target.value);
-                setCurrentTime(audio.currentTime);
-              }}
-              aria-label="播放进度"
-            />
-            <div className="music-time">
-              <span>{formatTime(currentTime)}</span>
-              <span>{formatTime(duration)}</span>
-            </div>
-          </div>
-          <div className="music-controls">
-            <button type="button" className="music-icon-btn" onClick={() => changeTrack(trackIndex - 1)} aria-label="上一首"><SkipBack size={15} /></button>
-            <button type="button" className="music-icon-btn primary" onClick={togglePlay} aria-label={playing ? '暂停' : '播放'} disabled={!track}>
-              {playing ? <Pause size={16} /> : <Play size={16} />}
-            </button>
-            <button type="button" className="music-icon-btn" onClick={() => changeTrack(trackIndex + 1)} aria-label="下一首"><SkipForward size={15} /></button>
-            <label className="music-volume" aria-label="音量">
-              <Volume2 size={14} />
-              <input type="range" min="0" max="1" step="0.05" value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
-            </label>
-          </div>
-          <div className="music-playlist" aria-label="每日推荐列表">
-            {tracks.map((item, i) => (
-              <button
-                type="button"
-                key={`${item.url}-${i}`}
-                className={i === trackIndex ? 'music-track active' : 'music-track'}
-                onClick={() => changeTrack(i, true)}
-                title={item.title}
-              >
-                <span className="music-track-index">{i + 1}</span>
-                <span className="music-track-title-wrap">
-                  <span className={item.title.length > 12 ? 'music-track-title is-scrolling' : 'music-track-title'}>
-                    <span>{item.title}</span>
-                    {item.title.length > 12 && <span aria-hidden="true">{item.title}</span>}
-                  </span>
-                </span>
-                <span className="music-track-artist">{item.artist}</span>
-              </button>
-            ))}
-          </div>
-          <p className="music-source-note">来源：{source.note}?Meting ?? API?? 每日自动刷新推荐</p>
+
+      <div className="music-head">
+        <img className="music-cover" src={cover} alt="" />
+        <div className="music-meta">
+          <div className="music-title" title={title}>{title}</div>
+          <div className="music-artist" title={artist}>{artist}</div>
         </div>
-      )}
+        <button className="music-btn music-mini-only music-play-toggle" onClick={togglePlay} title={playing ? '暂停' : '播放'} aria-label={playing ? '暂停' : '播放'} disabled={!track || loading}>
+          <svg className="ico-play" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5.4 3.4 12 8l-6.6 4.6z" /></svg>
+          <svg className="ico-pause" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6 3.8v8.4M10 3.8v8.4" /></svg>
+        </button>
+        <div className="music-tools">
+          <button className="music-tool music-mini-only music-expand-btn" onClick={() => setMode('panel')} title="展开完整面板" aria-label="展开完整面板">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6.8 8 3.2l5 3.6" /><path d="M3 11.4 8 7.8l5 3.6" /></svg>
+          </button>
+          <button className="music-tool" onClick={() => setMode(mode === 'panel' ? 'mini' : 'edge')} title={mode === 'panel' ? '收回到迷你卡' : '缩成边缘气泡'} aria-label={mode === 'panel' ? '收回到迷你卡' : '缩成边缘气泡'}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M13 8H3.5" /><path d="m6.8 5.2-3 2.8 3 2.8" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="music-mini-progress"><i style={{ width: `${progress}%` }} /></div>
+
+      <div className="music-body">
+        <div className="music-bar" onClick={onSeek} role="progressbar" aria-label="播放进度" aria-valuemin={0} aria-valuemax={duration || 0} aria-valuenow={Math.min(currentTime, duration || 0)}>
+          <i style={{ width: `${progress}%` }} />
+        </div>
+        <div className="music-times">
+          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(duration)}</span>
+        </div>
+        <div className="music-ctrl">
+          <button className="music-btn" onClick={() => selectTrack(trackIndex - 1)} title="上一首" aria-label="上一首">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v8L6.4 8z" /><path d="M4 4v8" /></svg>
+          </button>
+          <button className="music-btn main music-play-toggle" onClick={togglePlay} title={playing ? '暂停' : '播放'} aria-label={playing ? '暂停' : '播放'} disabled={!track || loading}>
+            <svg className="ico-play" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M5.4 3.4 12 8l-6.6 4.6z" /></svg>
+            <svg className="ico-pause" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M6 3.8v8.4M10 3.8v8.4" /></svg>
+          </button>
+          <button className="music-btn" onClick={() => selectTrack(trackIndex + 1)} title="下一首" aria-label="下一首">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v8l5.6-4z" /><path d="M12 4v8" /></svg>
+          </button>
+          <button className="music-btn" onClick={() => setListOpen((v) => !v)} title="播放列表" aria-label="播放列表" aria-expanded={listOpen}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h7" /></svg>
+          </button>
+          <input className="music-vol" type="range" min="0" max="1" step="0.01" value={volume} onChange={(e) => setVolume(Number(e.target.value))} title="音量" aria-label="音量" />
+        </div>
+
+        <div className={`music-list${listOpen ? '' : ' hide'}`} aria-label="播放列表">
+          {tracks.map((item, i) => (
+            <button type="button" className={`music-row${i === trackIndex ? ' on' : ''}`} key={`${item.url || item.title}-${i}`} onClick={() => selectTrack(i)}>
+              <span className="music-idx">{i + 1}</span>
+              <img src={item.pic || MUSIC_PLAYER_PLACEHOLDER} alt="" loading="lazy" />
+              <span className="music-row-title" title={item.title}>{item.title}</span>
+              <small title={item.artist}>{item.artist}</small>
+            </button>
+          ))}
+        </div>
+        {(error || notice) && <p className={`music-source-note${error ? ' is-error' : ''}`}>{error || notice}</p>}
+      </div>
     </div>
   );
 }
-
 function presetTone(preset) {
   // light backgrounds
   if (preset === 'mist' || preset === 'blue' || preset === 'violet') return 'light';
@@ -521,6 +865,7 @@ export default function PublicSite({
   const [submitOpen, setSubmitOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const canFavorite = Boolean(onToggleFavorite) && session.permissions.includes('favorites.manage');
+  const canUsePersonalSpace = session.permissions.includes('space.manage') || session.permissions.includes('favorites.manage');
   const displayName = session.user?.displayName || session.user?.username || '账户';
   const accountInitial = displayName.trim().slice(0, 1).toUpperCase() || 'U';
   const accountRoleLabel = session.roles?.includes('admin') ? '管理员' : '注册用户';
@@ -528,6 +873,70 @@ export default function PublicSite({
   const categoryTabsRef = useRef(null);
   const categoryTabRefs = useRef({});
   const accountRef = useRef(null);
+
+  const personalCategories = useMemo(() => space?.categories || [], [space]);
+
+  const personalBookmarkLinks = useMemo(() => {
+    const categoryById = new Map(personalCategories.map((category) => [category.id, category]));
+    const tagById = new Map(personalCategories.flatMap((category) => (
+      (category.tags || []).map((tag) => [tag.id, tag])
+    )));
+    return (space?.bookmarks || []).map((bookmark) => {
+      const category = bookmark.userCategoryId ? categoryById.get(bookmark.userCategoryId) : null;
+      const tag = bookmark.userTagId ? tagById.get(bookmark.userTagId) : null;
+      return {
+        id: `bookmark-${bookmark.id}`,
+        categoryId: MY_SPACE_CATEGORY_ID,
+        tabId: null,
+        name: bookmark.name,
+        url: bookmark.url,
+        description: bookmark.description || '',
+        icon: '',
+        isPrivate: false,
+        isPersonalBookmark: true,
+        personalCategoryId: category?.id || null,
+        personalTagId: tag?.id || null,
+        personalCategoryName: category?.name || '',
+        personalTagName: tag?.name || '',
+      };
+    });
+  }, [personalCategories, space]);
+
+  const personalSpaceCategory = useMemo(() => (
+    session.authenticated && (personalCategories.length > 0 || personalBookmarkLinks.length > 0)
+      ? { id: MY_SPACE_CATEGORY_ID, name: '我的空间', tabs: [], isPersonalSpace: true }
+      : null
+  ), [personalBookmarkLinks.length, personalCategories.length, session.authenticated]);
+
+  const allCategories = useMemo(
+    () => (personalSpaceCategory ? [personalSpaceCategory, ...content.categories] : content.categories),
+    [personalSpaceCategory, content.categories],
+  );
+
+  const allLinks = useMemo(
+    () => (personalBookmarkLinks.length ? [...personalBookmarkLinks, ...content.links] : content.links),
+    [personalBookmarkLinks, content.links],
+  );
+
+  const lastPersonalUserRef = useRef(null);
+  const lastBookmarkCountRef = useRef(0);
+  const lastCategoryCountRef = useRef(0);
+
+  useEffect(() => {
+    const userId = session.user?.id || null;
+    if (lastPersonalUserRef.current !== userId) {
+      lastPersonalUserRef.current = userId;
+      lastBookmarkCountRef.current = 0;
+      lastCategoryCountRef.current = 0;
+    }
+    const bookmarkCount = personalBookmarkLinks.length;
+    const categoryCount = personalCategories.length;
+    if (bookmarkCount > lastBookmarkCountRef.current || categoryCount > lastCategoryCountRef.current) {
+      setActiveCategory(MY_SPACE_CATEGORY_ID);
+    }
+    lastBookmarkCountRef.current = bookmarkCount;
+    lastCategoryCountRef.current = categoryCount;
+  }, [personalBookmarkLinks.length, personalCategories.length, session.user?.id]);
 
   useEffect(() => {
     if (!accountOpen) return undefined;
@@ -574,27 +983,30 @@ export default function PublicSite({
   }, []);
 
   useEffect(() => {
-    if (!content.categories.some((category) => category.id === activeCategory)) {
-      setActiveCategory(content.categories[0]?.id || '');
+    if (!allCategories.some((category) => category.id === activeCategory)) {
+      setActiveCategory(allCategories[0]?.id || '');
     }
-  }, [content.categories, activeCategory]);
+  }, [allCategories, activeCategory]);
 
   const visibleLinks = useMemo(
-    () => content.links.filter((link) => showPrivate || !link.isPrivate),
-    [content.links, showPrivate],
+    () => allLinks.filter((link) => showPrivate || !link.isPrivate),
+    [allLinks, showPrivate],
   );
 
   const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN');
   const matchingLinks = useMemo(() => {
     if (!normalizedQuery) return visibleLinks;
     return visibleLinks.filter((link) => {
-      const category = content.categories.find((item) => item.id === link.categoryId);
+      const category = allCategories.find((item) => item.id === link.categoryId);
       const tab = category?.tabs.find((item) => item.id === link.tabId);
-      return [link.name, link.description, link.url, category?.name, tab?.name]
+      return [
+        link.name, link.description, link.url, category?.name, tab?.name,
+        link.personalCategoryName, link.personalTagName,
+      ]
         .filter(Boolean)
         .some((value) => value.toLocaleLowerCase('zh-CN').includes(normalizedQuery));
     });
-  }, [content.categories, normalizedQuery, visibleLinks]);
+  }, [allCategories, normalizedQuery, visibleLinks]);
 
   const scrollToCategory = (id) => {
     setActiveCategory(id);
@@ -632,7 +1044,7 @@ export default function PublicSite({
     }
   };
 
-  const renderedCategories = content.categories.filter((category) => (
+  const renderedCategories = allCategories.filter((category) => (
     !normalizedQuery || matchingLinks.some((link) => link.categoryId === category.id)
   ));
   const currentCategory = renderedCategories.find((category) => category.id === activeCategory) || renderedCategories[0] || null;
@@ -717,11 +1129,19 @@ export default function PublicSite({
         <span className="background-geometry geometry-two" />
       </div>
 
-      <header className="site-header page-width">
-        <a className="brand" href="#top">
-          <Brand />
-          <strong>{site.brandName}</strong>
-          <span>{site.brandSub}</span>
+      <div className="floating-controls">
+        <ThemeControl preference={theme.preference} setPreference={theme.setPreference} labels={site.labels} />
+        {showBackTop && (
+          <button type="button" className="round-control" aria-label={site.labels.backToTop} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <ArrowUp size={18} />
+          </button>
+        )}
+      </div>
+
+      <div className="hero-topbar page-width">
+        <a className="brand brand-top" href="#top" aria-label={site.brandName}>
+          <MonsterLogo />
+          <span className="brand-name"><span className="m">{site.brandName}</span><span className="p">{site.brandSub || 'PANEL'}</span></span>
         </a>
         <nav className="top-navigation" aria-label="顶部导航">
           {site.topLinks.map((link) => (
@@ -754,11 +1174,13 @@ export default function PublicSite({
                         <strong>{displayName}</strong>
                         <small>@{session.user?.username || 'account'} · {accountRoleLabel}</small>
                       </div>
-                      {session.permissions.includes('space.manage') && (
+                      {canUsePersonalSpace && (
                         <button type="button" role="menuitem" className="account-item" onClick={() => { setAccountOpen(false); onOpenSpace(); }}>
                           <FolderHeart size={16} />
                           <span>我的空间</span>
-                          {Boolean(space?.favorites?.length) && <em>{space.favorites.length}</em>}
+                          {Boolean((space?.favorites?.length || 0) + (space?.bookmarks?.length || 0)) && (
+                            <em>{(space?.favorites?.length || 0) + (space?.bookmarks?.length || 0)}</em>
+                          )}
                         </button>
                       )}
                       {canOpenAdmin && (
@@ -767,7 +1189,7 @@ export default function PublicSite({
                           <span>{site.labels.manage}</span>
                         </button>
                       )}
-                      {(session.permissions.includes('space.manage') || canOpenAdmin) && <div className="account-separator" />}
+                      {(canUsePersonalSpace || canOpenAdmin) && <div className="account-separator" />}
                       <button type="button" role="menuitem" className="account-item danger" onClick={() => { setAccountOpen(false); onLogout(); }}>
                         <LogOut size={16} />
                         <span>退出登录</span>
@@ -784,18 +1206,19 @@ export default function PublicSite({
             )}
           </div>
         </nav>
-      </header>
+      </div>
 
-      <main id="top">
-        <section className="hero hero-layout page-width">
+      <header className="hero hero-layout page-width" id="top">
+        <div className="hero-main">
           <div className="hero-copy">
-            <h1>
-              <span>{site.hero.accent}</span>
-              <strong>{site.hero.main}</strong>
+            <div className="hero-eyebrow">YOUR PERSONAL WEB</div>
+            <h1 className="hero-kinetic">
+              <span className="hero-word">{site.hero.accent || '你收藏的'}</span>
+              <span className="hero-word">{site.hero.main || '都在这里'}</span>
             </h1>
-            <p>{site.hero.description}</p>
+            <p className="hero-sub">{site.hero.description}</p>
             <label className="search-box">
-              <Search size={17} strokeWidth={1.8} />
+              <Search size={18} strokeWidth={1.8} />
               <input
                 ref={searchRef}
                 type="search"
@@ -811,33 +1234,49 @@ export default function PublicSite({
               )}
               <kbd>/</kbd>
             </label>
+            <div className="scroll-hint">↓ &nbsp;SCROLL TO EXPLORE</div>
           </div>
+        </div>
+        <div className="hero-carousel-slot">
           <RecommendationCarousel recommendation={site.recommendation} />
-        </section>
+        </div>
+      </header>
 
+      <main>
         <div className="navigation-layout page-width">
-          <nav className="category-tabs-bar glass-panel" aria-label="网站分类" ref={categoryTabsRef}>
-            <div className="category-tabs">
-              {renderedCategories.map((category) => (
-                <button
-                  type="button"
-                  key={category.id}
-                  data-category-id={category.id}
-                  ref={(node) => {
-                    if (node) categoryTabRefs.current[category.id] = node;
-                    else delete categoryTabRefs.current[category.id];
-                  }}
-                  className={activeCategory === category.id ? 'active' : ''}
-                  onClick={() => {
-                    scrollToCategory(category.id);
-                    revealCategoryTab(category.id);
-                  }}
-                >
-                  {category.name}
-                </button>
-              ))}
+          <div className="navigation-left">
+            <aside className="category-sidebar glass-panel" aria-label="网站分类">
+            <div className="side-title">CATEGORIES</div>
+            <nav className="category-tabs" aria-label="网站分类" ref={categoryTabsRef}>
+              {renderedCategories.map((category) => {
+                const count = matchingLinks.filter((l) => l.categoryId === category.id).length;
+                return (
+                  <button
+                    type="button"
+                    key={category.id}
+                    data-category-id={category.id}
+                    ref={(node) => {
+                      if (node) categoryTabRefs.current[category.id] = node;
+                      else delete categoryTabRefs.current[category.id];
+                    }}
+                    className={`${activeCategory === category.id ? 'active' : ''}${category.isPersonalSpace ? ' personal-space-tab' : ''}`.trim()}
+                    onClick={() => {
+                      scrollToCategory(category.id);
+                      revealCategoryTab(category.id);
+                    }}
+                  >
+                    <span className="cat-name">{category.name}</span>
+                    <span className="cat-num">{count}</span>
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="side-stat">
+              <div className="big">{matchingLinks.length}</div>
+              <div className="lbl">个收藏站点</div>
             </div>
-          </nav>
+          </aside>
+          </div>
 
           <div className="sections-shell glass-panel">
             {hasSearchResults ? displayedCategories.map((category) => {
@@ -867,9 +1306,25 @@ export default function PublicSite({
               return (
                 <section className="category-section is-active" id={`section-${category.id}`} key={category.id}>
                   <div className="section-heading">
-                    <h2>{category.name}</h2>
+                    <h2>{category.name} <span className="section-count">{categoryLinks.length} 个站点</span></h2>
+                    {category.isPersonalSpace && onOpenSpace && (
+                      <button type="button" className="text-button" onClick={onOpenSpace}>管理我的空间</button>
+                    )}
                     <span className="section-line" />
                   </div>
+                  <div
+                    className="section-content-transition"
+                    key={`${category.id}-${normalizedQuery ? `search:${normalizedQuery}` : selectedTab}`}
+                  >
+                  {category.isPersonalSpace ? (
+                    <PersonalSpaceGrid
+                      categories={personalCategories}
+                      links={categoryLinks}
+                      labels={site.labels}
+                      searching={Boolean(normalizedQuery)}
+                    />
+                  ) : (
+                  <>
                   {!normalizedQuery && category.tabs.length > 0 && (
                     <div className="tab-list" role="tablist" aria-label={`${category.name}二级分类`}>
                       <button
@@ -919,8 +1374,8 @@ export default function PublicSite({
                               link={link}
                               privateLabel={site.labels.private}
                               key={link.id}
-                              canFavorite={canFavorite}
-                              isFavorite={favoriteIds.has(link.id)}
+                              canFavorite={canFavorite && !link.isPersonalBookmark}
+                              isFavorite={!link.isPersonalBookmark && favoriteIds.has(link.id)}
                               onToggleFavorite={onToggleFavorite}
                             />
                           ))}
@@ -934,8 +1389,8 @@ export default function PublicSite({
                           link={link}
                           privateLabel={site.labels.private}
                           key={link.id}
-                          canFavorite={canFavorite}
-                          isFavorite={favoriteIds.has(link.id)}
+                          canFavorite={canFavorite && !link.isPersonalBookmark}
+                          isFavorite={!link.isPersonalBookmark && favoriteIds.has(link.id)}
                           onToggleFavorite={onToggleFavorite}
                         />
                       ))}
@@ -943,6 +1398,9 @@ export default function PublicSite({
                   ) : (
                     <p className="empty-category">{site.labels.emptyCategory}</p>
                   )}
+                  </>
+                  )}
+                  </div>
                 </section>
               );
             }) : (
@@ -958,7 +1416,7 @@ export default function PublicSite({
       </main>
 
       <footer className="site-footer page-width">
-        <div className="footer-brand"><Brand /><strong>{site.footer.brand}</strong></div>
+        <div className="footer-brand"><MonsterLogo /><strong>{site.footer.brand}</strong></div>
         <div className="footer-links">
           {site.footer.links.map((link) => (
             <a href={link.url} target="_blank" rel="noopener noreferrer" key={link.id}>{link.label}</a>
@@ -979,15 +1437,6 @@ export default function PublicSite({
           onSubmit={onSubmitSite}
         />
       )}
-
-      <div className="floating-controls">
-        <ThemeControl preference={theme.preference} setPreference={theme.setPreference} labels={site.labels} />
-        {showBackTop && (
-          <button type="button" className="round-control" aria-label={site.labels.backToTop} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <ArrowUp size={18} />
-          </button>
-        )}
-      </div>
     </div>
   );
 }

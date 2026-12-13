@@ -5,7 +5,7 @@ import LoginScreen from './components/LoginScreen.jsx';
 import StartupLoader from './components/StartupLoader.jsx';
 import PersonalSpacePanel from './components/PersonalSpacePanel.jsx';
 import useTheme from './hooks/useTheme.js';
-import { api } from './lib/api.js';
+import { api, setUnauthorizedHandler } from './lib/api.js';
 import { ADMIN_PANEL_PERMISSIONS, hasPermission } from '../shared/rbac.js';
 
 const guestSession = {
@@ -43,19 +43,20 @@ export default function App() {
   }, []);
 
   // 不依赖 session 状态，避免 setSession 触发回调重建导致无限加载。
+  const canAccessSpace = useCallback((currentSession) => (
+    Boolean(currentSession?.authenticated)
+    && ['space.manage', 'favorites.manage'].some((code) => currentSession.permissions.includes(code))
+  ), []);
+
   const fetchSpace = useCallback(async (currentSession) => {
-    if (!currentSession?.authenticated) {
-      setSpace(null);
-      return null;
-    }
-    if (!currentSession.permissions.includes('space.manage')) {
+    if (!canAccessSpace(currentSession)) {
       setSpace(null);
       return null;
     }
     const data = await api.getPersonalSpace();
     setSpace(data);
     return data;
-  }, []);
+  }, [canAccessSpace]);
 
   const resetToGuest = useCallback(async () => {
     setSession(guestSession);
@@ -71,6 +72,18 @@ export default function App() {
     }
   }, [fetchSiteContent]);
 
+  // 所有接口在 401 时都会触发这里，确保任何面板都不会停留在过期会话上。
+  useEffect(() => {
+    setUnauthorizedHandler(async () => {
+      await resetToGuest();
+      setGateOpen(true);
+      showToast('登录已失效，请重新登录', 'error');
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [resetToGuest, showToast]);
+
+  const handleApiError = useCallback((error) => error?.status === 401, []);
+
   const load = useCallback(async () => {
     setLoadError('');
     setAuthChecked(false);
@@ -78,16 +91,17 @@ export default function App() {
       const current = await api.getSession();
       setSession(current);
       await fetchSiteContent();
-      if (current.authenticated && current.permissions.includes('space.manage')) {
+      if (canAccessSpace(current)) {
         await fetchSpace(current);
       }
       setGateOpen(!current.authenticated);
     } catch (error) {
-      setLoadError(error.message);
+      // 401 已由全局处理器重置为游客状态，不应显示整页加载错误。
+      if (!handleApiError(error)) setLoadError(error.message);
     } finally {
       setAuthChecked(true);
     }
-  }, [fetchSpace, fetchSiteContent]);
+  }, [canAccessSpace, fetchSpace, fetchSiteContent, handleApiError]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -118,9 +132,9 @@ export default function App() {
     setSession(nextSession);
     setGateOpen(false);
     await fetchSiteContent();
-    if (nextSession.permissions.includes('space.manage')) await fetchSpace(nextSession);
+    if (canAccessSpace(nextSession)) await fetchSpace(nextSession);
     else setSpace(null);
-  }, [fetchSpace, fetchSiteContent]);
+  }, [canAccessSpace, fetchSpace, fetchSiteContent]);
 
   const login = async (username, password) => {
     const next = await api.login(username, password);
@@ -144,16 +158,6 @@ export default function App() {
     await resetToGuest();
     showToast('已退出登录');
   };
-
-  const handleApiError = useCallback(async (error) => {
-    if (error?.status === 401) {
-      await resetToGuest();
-      setGateOpen(true);
-      showToast('登录已失效，请重新登录', 'error');
-      return true;
-    }
-    return false;
-  }, [resetToGuest, showToast]);
 
   const canOpenAdmin = useMemo(
     () => ADMIN_PANEL_PERMISSIONS.some((code) => session.permissions.includes(code)),
@@ -237,12 +241,18 @@ export default function App() {
   const submitSite = async (payload) => {
     await api.submitSite(payload);
     showToast('已提交，等待管理员审核');
-    await fetchSpace(session);
+    try {
+      await fetchSpace(session);
+    } catch (error) {
+      // 提交已成功，空间刷新失败只做会话处理，不影响提交结果。
+      await handleApiError(error);
+    }
   };
 
   const openSpace = async () => {
     try {
-      await fetchSpace(session);
+      const data = await fetchSpace(session);
+      if (!data) return;
       setSpaceOpen(true);
     } catch (error) {
       if (!await handleApiError(error)) showToast(error.message, 'error');
@@ -290,6 +300,7 @@ export default function App() {
         <PersonalSpacePanel
           space={space}
           content={content}
+          permissions={session.permissions}
           onClose={() => setSpaceOpen(false)}
           onRefresh={() => fetchSpace(session)}
           onRemoveFavorite={toggleFavorite}

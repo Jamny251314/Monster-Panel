@@ -18,6 +18,7 @@ data/
 
 # local tool artifacts & screenshots
 .trae/
+.workbuddy/
 .screenshots/
 
 # os / logs

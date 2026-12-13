@@ -11,7 +11,11 @@
     "vercel:dev": "vercel dev",
     "vercel:deploy": "npm run build && vercel deploy --prod --yes",
     "cf:dev": "npm run build && wrangler dev",
-    "cf:deploy": "npm run build && wrangler deploy"
+    "cf:deploy": "npm run build && wrangler deploy",
+    "check": "npm test && npm run build",
+    "docker:build": "docker build -t monster-panel:latest .",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.3",

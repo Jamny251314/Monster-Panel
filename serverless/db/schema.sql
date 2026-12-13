@@ -106,6 +106,21 @@ CREATE TABLE IF NOT EXISTS favorites (
   FOREIGN KEY (user_tag_id) REFERENCES user_tags(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS user_bookmarks (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  user_category_id TEXT,
+  user_tag_id TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_category_id) REFERENCES user_categories(id) ON DELETE SET NULL,
+  FOREIGN KEY (user_tag_id) REFERENCES user_tags(id) ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS submissions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -134,5 +149,6 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_user_categories_user ON user_categories(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_tags_category ON user_tags(category_id);
 CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_bookmarks_user ON user_bookmarks(user_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(user_id);
 CREATE INDEX IF NOT EXISTS idx_submissions_status ON submissions(status);

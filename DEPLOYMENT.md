@@ -1,9 +1,9 @@
 # 部署说明
 
-本项目支持本地 Node、Vercel 和 Cloudflare Workers。三种方式共用前端与 API 路由，但使用各自适合的持久化存储：
+本项目支持本地 Node、Docker、Vercel 和 Cloudflare Workers。四种方式共用前端与 API 路由，但使用各自适合的持久化存储：
 
-- 内容与图片：本地 JSON/文件系统、Vercel Upstash Redis + Blob、Cloudflare KV。
-- 用户 / 角色 / 权限 / 会话 / 审计：本地 `node:sqlite`、Vercel Postgres、Cloudflare D1。
+- 内容与图片：本地 JSON/文件系统（Docker 相同，落在数据卷）、Vercel Upstash Redis + Blob、Cloudflare KV。
+- 用户 / 角色 / 权限 / 会话 / 审计：本地与 Docker 使用 `node:sqlite`、Vercel Postgres、Cloudflare D1。
 
 `data/` 中的本地内容和数据库不会随 Git 上传；云端首次运行会初始化默认导航内容与 RBAC 权限目录。不要把 `data/` 提交到仓库。
 
@@ -25,13 +25,32 @@ npm run dev
 
 > 从旧版本升级：旧版 `data/auth.json` 中的管理员密码不再读取。首次启动会按 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 重新初始化 RBAC 管理员（本地未设置密码时为 `admin123`）；确认可登录后可删除 `data/auth.json`。
 
+## Docker
+
+`Dockerfile` 采用多阶段构建：第一阶段用 `npm ci` + `npm run build` 产出 `dist`，第二阶段基于 `node:24-alpine` 只安装生产依赖，以非 root 用户运行 `node server/index.js --production`。
+
+```bash
+cp .env.example .env
+# 编辑 .env：设置 ADMIN_PASSWORD（至少 8 位）；HTTPS 反代时设置 SITE_URL=https://你的域名
+npm run docker:up          # 等价于 docker compose up -d --build
+```
+
+- 访问 `http://localhost:3001`；`PORT` 控制宿主机映射端口（容器内固定 3001）。
+- 数据卷 `monster-panel-data` 挂载到 `/app/data`，保存 `content.json`、`rbac.sqlite` 与 `uploads/`。**不要删除该卷**，否则站点内容与账号会重置。
+- 内置 `HEALTHCHECK` 探测 `/api/content`；可用 `docker compose logs -f` 查看日志、`docker compose exec monster-panel ls /app/data` 检查数据。
+- 常用命令：`npm run docker:build`（仅构建镜像）、`npm run docker:up`、`npm run docker:down`（停止但保留数据卷）。
+- `SITE_URL` 决定服务端构造请求时使用的协议；HTTPS 反向代理下必须设为 `https://域名`，否则登录 Cookie 缺少 `Secure` 标记。
+- 已有管理员后修改 `ADMIN_PASSWORD` 不会覆盖数据库密码，请在后台「账号安全」中修改。
+
+`.github/workflows/docker.yml` 可手动触发：构建镜像后启动容器，验证首页与 `/api/content` 可用。本机没有 Docker 时也可执行 `npm run check` 验证同一套代码。
+
 ## Vercel
 
 ### 1. 准备存储
 
 在 Vercel 项目中创建并连接：
 
-1. 一个 Postgres 数据库（Vercel Postgres / Neon / 其他兼容 Postgres 均可），用于用户、角色、权限、会话、审计、个人空间、收藏、提交与设置。
+1. 一个 Postgres 数据库（Vercel Postgres / Neon / 其他兼容 Postgres 均可），用于用户、角色、权限、会话、审计、个人空间、收藏、自建收藏、提交与设置。
 2. 一个 Upstash Redis 数据库，用于站点内容与登录限流。
 3. 一个 Blob Store，用于管理员上传的图片。
 
@@ -72,6 +91,8 @@ npm run vercel:deploy
 ```
 
 本地模拟 Vercel 环境可运行 `npm run vercel:dev`，但需要先在 Vercel 链接项目并拉取环境变量。
+
+`vercel.json` 同时把 `/api/*` 与 `/uploads/*` 重写到 `api/index.js`；后台上传的图片保存在 Vercel Blob，并可通过 `/uploads/文件名` 正常访问。
 
 注意：Vercel Functions 的平台请求体限制可能小于项目内的 5 MB 图片校验上限，超过平台限制时会由 Vercel 提前返回 413。
 
@@ -135,7 +156,11 @@ npm test
 npm run build
 ```
 
-CI 使用 Node.js 24（`node:sqlite` 需要）。不需要配置任何部署密钥。
+CI 使用 Node.js 24（`node:sqlite` 需要）。不需要配置任何部署密钥。本地可用 `npm run check` 一次性跑完测试 + 构建。
+
+### 备份 JSON 与数据迁移
+
+后台「导入备份」页支持点击选择或拖拽上传备份文件；解析逻辑在 `shared/backup.js`，会兼容导出信封、裸 `content.json`、旧版缺失 `site.labels` / `appearance` / `revision` 的备份、BOM 与 `{ backup / data }` 包装，并对损坏文件给出明确提示。恢复后需要点击「保存并发布」才会生效。图片文件与 RBAC 数据不包含在 JSON 中，跨部署迁移请单独处理。
 
 ### 手动部署 Vercel
 
@@ -156,4 +181,8 @@ CI 使用 Node.js 24（`node:sqlite` 需要）。不需要配置任何部署密�
 
 并在 `wrangler.toml` 填好 KV Namespace ID 与 D1 database_id，然后手动运行 **Deploy Cloudflare**。
 
-两个部署工作流均为手动触发；Vercel 的 Git 集成与 Actions 部署选择一种即可，避免重复部署。
+### 手动构建 Docker 镜像
+
+在 Actions 页面手动运行 **Docker Image**，无需任何 Secrets。该工作流会构建镜像、启动容器并检查首页与 `/api/content`。
+
+三个部署工作流均为手动触发；Vercel 的 Git 集成与 Actions 部署选择一种即可，避免重复部署。

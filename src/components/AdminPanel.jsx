@@ -7,8 +7,8 @@ import {
 import LinkEditor from './LinkEditor.jsx';
 import TweakcnThemeEditor from './TweakcnThemeEditor.jsx';
 import { api } from '../lib/api.js';
-import { validateContent } from '../../shared/default-content.js';
-import { mergeNavigation, parseCardTab, replaceNavigation, toCardTab } from '../../shared/card-tab.js';
+import { mergeNavigation, replaceNavigation, toCardTab } from '../../shared/card-tab.js';
+import { BACKUP_FORMAT, parseBackupFile } from '../../shared/backup.js';
 
 const newId = (prefix) => `${prefix}-${crypto.randomUUID()}`;
 
@@ -387,34 +387,37 @@ function downloadJson(data, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function readFileText(file) {
+  // File.text() 在部分浏览器/WebView 中不可用；回退到 FileReader，避免选择文件后毫无反应。
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error || new Error('无法读取文件'));
+    reader.readAsText(file, 'utf-8');
+  });
+}
+
 function DataEditor({ draft, onChange, showToast }) {
+  const fileRef = useRef(null);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const [reading, setReading] = useState(false);
   const readFile = async (file) => {
     if (!file) return;
     setError('');
+    setReading(true);
     try {
-      const text = await file.text();
-      const data = JSON.parse(text.replace(/^\uFEFF/, ''));
-      const contentCandidate = data?.format === 'yunzhou-navigation-backup'
-        ? data.content
-        : (data && typeof data === 'object' && !Array.isArray(data) && Array.isArray(data.categories) && Array.isArray(data.links) && data.site && typeof data.site === 'object' && data.appearance && typeof data.appearance === 'object')
-          ? data
-          : null;
-      if (contentCandidate) {
-        const errors = validateContent(contentCandidate);
-        if (errors.length) throw new Error(errors.slice(0, 5).join('；'));
-        setPreview({
-          kind: 'backup', content: contentCandidate, filename: file.name, warnings: [],
-          stats: { categories: contentCandidate.categories.length, links: contentCandidate.links.length, private: contentCandidate.links.filter((link) => link.isPrivate).length },
-        });
-      } else {
-        const parsed = parseCardTab(data);
-        setPreview({ kind: 'card-tab', parsed, filename: file.name, stats: parsed.stats, warnings: parsed.warnings });
-      }
+      const result = parseBackupFile(await readFileText(file));
+      setPreview({ ...result, filename: file.name });
     } catch (reason) {
       setPreview(null);
       setError(reason instanceof SyntaxError ? '文件不是有效的 JSON，请检查是否完整。' : (reason.message || '导入失败，请检查文件格式。'));
+    } finally {
+      // 等文件内容读完后再清空 input，避免个别浏览器在 reset 后让 File 失效。
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
   const applyReplace = () => {
@@ -440,13 +443,37 @@ function DataEditor({ draft, onChange, showToast }) {
   const date = new Date().toISOString().slice(0, 10);
   return (
     <>
-      <SectionBlock title="导入 Card-Tab JSON" description="兼容 links、categories、exportTime 结构，以及 name、url、tips、icon、category、isPrivate 字段。文件只在本地解析，确认保存后才会发布。">
-        <label className="file-drop">
+      <SectionBlock title="导入备份 JSON" description="支持本站完整备份、Card-Tab 以及常见分类 + links 结构；可点击选择或直接把文件拖进来。文件只在本地解析，确认保存后才会发布。">
+        <div
+          className={`file-drop${dragging ? ' is-dragging' : ''}${reading ? ' is-reading' : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-busy={reading}
+          aria-label="选择或拖入 JSON 文件进行导入"
+          onClick={(event) => {
+            // 隐藏 input 自己触发的 click 会冒泡回来，必须跳过，否则会重复打开文件选择框。
+            if (reading || event.target === fileRef.current) return;
+            fileRef.current?.click();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            if (!reading) fileRef.current?.click();
+          }}
+          onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}
+          onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+          onDragLeave={(event) => { event.preventDefault(); if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            readFile(event.dataTransfer?.files?.[0]);
+          }}
+        >
           <FileJson size={25} strokeWidth={1.5} />
-          <strong>选择 JSON 文件</strong>
-          <span>先预览分类和书签数量，再决定如何导入</span>
-          <input type="file" accept=".json,application/json" onChange={(event) => { readFile(event.target.files[0]); event.target.value = ''; }} />
-        </label>
+          <strong>{reading ? '正在读取文件…' : dragging ? '松开即可导入' : '选择或拖入 JSON 文件'}</strong>
+          <span>{reading ? '正在本地解析备份，请稍候' : '先预览分类和书签数量，再决定如何导入'}</span>
+          <input ref={fileRef} type="file" accept=".json,application/json" onChange={(event) => readFile(event.target.files?.[0])} />
+        </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         {preview && (
           <div className="import-preview">
@@ -463,7 +490,7 @@ function DataEditor({ draft, onChange, showToast }) {
       </SectionBlock>
       <SectionBlock title="导出与备份" description="完整备份保留所有文案、背景和二级标签；Card-Tab 格式用于与其他导航工具交换书签。">
         <div className="backup-options">
-          <button type="button" onClick={() => downloadJson({ format: 'yunzhou-navigation-backup', version: 1, exportedAt: new Date().toISOString(), content: draft }, `yunzhou-backup-${date}.json`)}>
+          <button type="button" onClick={() => downloadJson({ format: BACKUP_FORMAT, version: 1, exportedAt: new Date().toISOString(), content: draft }, `monster-panel-backup-${date}.json`)}>
             <Download size={19} /><span><strong>导出本站完整备份</strong><small>包含当前未保存草稿和私密书签</small></span>
           </button>
           <button type="button" onClick={() => downloadJson(toCardTab(draft), `cardtab-backup-${date}.json`)}>
@@ -799,7 +826,7 @@ function RoleEditor({ role, permissions, showToast, onChanged }) {
                           : [...current, permission.id]
                       ))}
                     />
-                    {permission.name}
+                    <span className="perm-name">{permission.name}</span>
                     <small>{permission.code}</small>
                   </label>
                 ))}
@@ -864,7 +891,7 @@ function RolesAdmin({ showToast }) {
                       : [...current.permissionIds, permission.id],
                   }))}
                 />
-                {permission.name}<small>{permission.code}</small>
+                <span className="perm-name">{permission.name}</span><small>{permission.code}</small>
               </label>
             ))}
           </div>

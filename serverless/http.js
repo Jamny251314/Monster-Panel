@@ -59,7 +59,10 @@ export function randomHex(bytes = 32) {
 export function requestPath(request) {
   const url = new URL(request.url);
   const rewritten = url.searchParams.get('__route');
-  return rewritten !== null ? `/api/${rewritten}` : url.pathname;
+  if (rewritten === null) return url.pathname;
+  // Vercel 重写会把 /uploads/xxx 也转发到 API 函数；这里保留它的原始路径，
+  // 其余 /api/* 请求仍按 __route 还原为真正的路由。
+  return rewritten.startsWith('uploads/') ? `/${rewritten}` : `/api/${rewritten}`;
 }
 
 export function clientKey(request) {

@@ -1,4 +1,5 @@
 import { hasPermission } from '../shared/rbac.js';
+import { withContentLock } from './content-lock.js';
 import { SESSION_AGE_SECONDS, HttpError, clientKey, cookieToken, randomHex } from './http.js';
 import { password as passwordApi } from './password.js';
 import {
@@ -33,6 +34,7 @@ import {
   listUserCategoriesWithTags,
   listUsersWithRoles,
   normalizeUsername,
+  reopenSubmissionRecord,
   replaceRolePermissions,
   reviewSubmissionRecord,
   setSettingRecord,
@@ -52,6 +54,11 @@ import {
   listFavoriteRecords,
   upsertFavoriteRecord,
   deleteFavoriteRecord,
+  findUserBookmark,
+  listUserBookmarkRecords,
+  createUserBookmarkRecord,
+  updateUserBookmarkRecord,
+  deleteUserBookmarkRecord,
   listRolesWithDetails,
   listPermissionRecords,
 } from './db/repositories.js';
@@ -344,7 +351,13 @@ export async function adminUpdateUser(db, auth, request, userId, { displayName, 
   }
   if (Object.keys(fields).length) await updateUserRecord(db, userId, fields);
   if (Array.isArray(roleIds)) await applyUserRoles(db, userId, roleIds, { fallbackRoleCode: 'user' });
-  if (fields.passwordRecord || status === 'disabled') await deleteUserSessions(db, userId);
+  if (fields.passwordRecord) {
+    // 管理员重置自己的密码时保留当前会话，与自助改密行为保持一致。
+    if (target.id === auth.user.id) await deleteOtherUserSessions(db, userId, auth.token);
+    else await deleteUserSessions(db, userId);
+  } else if (status === 'disabled') {
+    await deleteUserSessions(db, userId);
+  }
   if (status === 'disabled' && target.id !== auth.user.id) {
     await recordAudit(db, auth, request, {
       action: 'user.disable',
@@ -499,9 +512,13 @@ export async function updateSettings(db, auth, request, { registrationEnabled: e
 /* ------------------------------ 个人空间 ------------------------------ */
 
 export async function getPersonalSpace(db, auth) {
-  const categories = await listUserCategoriesWithTags(db, auth.user.id);
-  const favorites = await listFavoriteRecords(db, auth.user.id);
-  return { categories, favorites };
+  // 按权限返回各自负责的数据，避免仅有单一权限时读到另一部分个人数据。
+  const canManageSpace = auth.permissions.includes('space.manage');
+  const canManageFavorites = auth.permissions.includes('favorites.manage');
+  const categories = canManageSpace ? await listUserCategoriesWithTags(db, auth.user.id) : [];
+  const favorites = canManageFavorites ? await listFavoriteRecords(db, auth.user.id) : [];
+  const bookmarks = canManageFavorites ? await listUserBookmarkRecords(db, auth.user.id) : [];
+  return { categories, favorites, bookmarks };
 }
 
 function requireName(value, label = '名称') {
@@ -549,17 +566,70 @@ export async function deletePersonalTag(db, auth, tagId) {
 
 export async function saveFavorite(db, auth, { linkId, userCategoryId, userTagId }) {
   if (typeof linkId !== 'string' || !linkId) throw new HttpError(400, '缺少站点标识');
-  if (userCategoryId && !await findUserCategory(db, auth.user.id, userCategoryId)) {
-    throw new HttpError(404, '个人分类不存在');
-  }
-  if (userTagId && !await findUserTag(db, auth.user.id, userTagId)) {
-    throw new HttpError(404, '个人标签不存在');
-  }
+  // 与自建收藏使用同一套层级校验，避免出现标签不属于所选一级标题的数据。
+  await assertBookmarkRelations(db, auth, { userCategoryId, userTagId });
   return upsertFavoriteRecord(db, auth.user.id, linkId, userCategoryId || null, userTagId || null);
 }
 
 export async function removeFavorite(db, auth, linkId) {
   await deleteFavoriteRecord(db, auth.user.id, linkId);
+  return true;
+}
+
+function parseBookmarkUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) throw new HttpError(400, '请填写收藏网址');
+  let parsed;
+  try {
+    parsed = new URL(value.trim());
+  } catch {
+    throw new HttpError(400, '请填写有效的网址');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new HttpError(400, '网址必须以 http:// 或 https:// 开头');
+  return parsed.toString();
+}
+
+function bookmarkInput(input = {}) {
+  if (!input || typeof input !== 'object') throw new HttpError(400, '请求内容无效');
+  return {
+    name: requireName(input.name, '收藏名称'),
+    url: parseBookmarkUrl(input.url),
+    description: typeof input.description === 'string' ? input.description.trim().slice(0, 200) : '',
+    userCategoryId: typeof input.userCategoryId === 'string' && input.userCategoryId ? input.userCategoryId : null,
+    userTagId: typeof input.userTagId === 'string' && input.userTagId ? input.userTagId : null,
+  };
+}
+
+async function assertBookmarkRelations(db, auth, { userCategoryId, userTagId }) {
+  if (userCategoryId && !await findUserCategory(db, auth.user.id, userCategoryId)) {
+    throw new HttpError(404, '个人分类不存在');
+  }
+  if (userTagId) {
+    const tag = await findUserTag(db, auth.user.id, userTagId);
+    if (!tag) throw new HttpError(404, '个人标签不存在');
+    if (userCategoryId && tag.category_id && tag.category_id !== userCategoryId) {
+      throw new HttpError(400, '个人标签不属于所选分类');
+    }
+  }
+}
+
+export async function createPersonalBookmark(db, auth, input) {
+  const fields = bookmarkInput(input);
+  await assertBookmarkRelations(db, auth, fields);
+  return createUserBookmarkRecord(db, auth.user.id, fields);
+}
+
+export async function updatePersonalBookmark(db, auth, bookmarkId, input) {
+  const bookmark = await findUserBookmark(db, auth.user.id, bookmarkId);
+  if (!bookmark) throw new HttpError(404, '收藏不存在');
+  const fields = bookmarkInput(input);
+  await assertBookmarkRelations(db, auth, fields);
+  return updateUserBookmarkRecord(db, auth.user.id, bookmarkId, fields);
+}
+
+export async function deletePersonalBookmark(db, auth, bookmarkId) {
+  const bookmark = await findUserBookmark(db, auth.user.id, bookmarkId);
+  if (!bookmark) throw new HttpError(404, '收藏不存在');
+  await deleteUserBookmarkRecord(db, auth.user.id, bookmarkId);
   return true;
 }
 
@@ -600,42 +670,57 @@ export async function listAllSubmissions(db, { status, limit, offset } = {}) {
 
 export async function reviewSubmission(platform, db, auth, request, submissionId, { status, reviewNote }) {
   if (!['approved', 'rejected'].includes(status)) throw new HttpError(400, '审核结果无效');
-  const submission = await findSubmissionById(db, submissionId);
-  if (!submission) throw new HttpError(404, '提交记录不存在');
-  if (submission.status !== 'pending') throw new HttpError(409, '该提交已经处理过');
+  return withContentLock(platform, async () => {
+    const submission = await findSubmissionById(db, submissionId);
+    if (!submission) throw new HttpError(404, '提交记录不存在');
+    if (submission.status !== 'pending') throw new HttpError(409, '该提交已经处理过');
 
-  if (status === 'approved') {
-    const content = await platform.getContent();
-    const category = content.categories.find((item) => item.id === submission.categoryId);
-    if (!category) throw new HttpError(400, '提交的目标分类不存在，请先选择其他分类或拒绝该提交');
-    const tabExists = !submission.tabId || (category.tabs || []).some((tab) => tab.id === submission.tabId);
-    const link = {
-      id: `link-${crypto.randomUUID()}`,
-      categoryId: category.id,
-      tabId: tabExists ? submission.tabId : null,
-      name: submission.name,
-      url: submission.url,
-      description: submission.description,
-      icon: '',
-      isPrivate: false,
+    const review = {
+      status,
+      reviewerId: auth.user.id,
+      reviewNote: reviewNote?.trim().slice(0, 200) || '',
     };
-    content.links.push(link);
-    content.revision = Number(content.revision || 0) + 1;
-    await platform.saveContent(content);
-  }
 
-  const updated = await reviewSubmissionRecord(db, submissionId, {
-    status,
-    reviewerId: auth.user.id,
-    reviewNote: reviewNote?.trim().slice(0, 200) || '',
+    if (status === 'approved') {
+      const content = await platform.getContent();
+      const category = content.categories.find((item) => item.id === submission.categoryId);
+      if (!category) throw new HttpError(400, '提交的目标分类不存在，请先选择其他分类或拒绝该提交');
+      const tabExists = !submission.tabId || (category.tabs || []).some((tab) => tab.id === submission.tabId);
+      const link = {
+        id: `link-${crypto.randomUUID()}`,
+        categoryId: category.id,
+        tabId: tabExists ? submission.tabId : null,
+        name: submission.name,
+        url: submission.url,
+        description: submission.description,
+        icon: '',
+        isPrivate: false,
+      };
+      // 先原子占用待审核记录，防止并发审核重复写入内容。
+      if (!await reviewSubmissionRecord(db, submissionId, review)) {
+        throw new HttpError(409, '该提交已经处理过');
+      }
+      try {
+        content.links.push(link);
+        content.revision = Number(content.revision || 0) + 1;
+        await platform.saveContent(content);
+      } catch (error) {
+        // 内容写入失败时恢复为待审核，避免提交卡在已通过但没有链接的状态。
+        await reopenSubmissionRecord(db, submissionId).catch(() => {});
+        throw error;
+      }
+    } else if (!await reviewSubmissionRecord(db, submissionId, review)) {
+      throw new HttpError(409, '该提交已经处理过');
+    }
+
+    await recordAudit(db, auth, request, {
+      action: status === 'approved' ? 'submission.approve' : 'submission.reject',
+      entityType: 'submission',
+      entityId: submissionId,
+      detail: { name: submission.name, url: submission.url, reviewNote: reviewNote || '' },
+    });
+    return findSubmissionById(db, submissionId);
   });
-  await recordAudit(db, auth, request, {
-    action: status === 'approved' ? 'submission.approve' : 'submission.reject',
-    entityType: 'submission',
-    entityId: submissionId,
-    detail: { name: submission.name, url: submission.url, reviewNote: reviewNote || '' },
-  });
-  return updated;
 }
 
 export { normalizeUsername, getUserRoleCodes, getUserPermissions };

@@ -76,6 +76,149 @@ test('游客可浏览公开内容，分类可见级别按登录态与角色过�
   assert.equal(visibleForAdmin.categories.some((category) => category.id === full.categories[1].id), true);
 });
 
+test('注册用户可自建独立收藏，不影响管理员内容和其他用户', async () => {
+  const call = client();
+  const adminCookie = await login(call);
+  const alice = await register(call, 'alice', 'alice-password');
+  const bob = await register(call, 'bob', 'bob-password');
+
+  const adminBefore = await (await call('/api/admin/content', { cookie: adminCookie })).json();
+
+  const category = await (await call('/api/me/categories', {
+    method: 'POST',
+    cookie: alice.cookie,
+    body: { name: '我的工具' },
+  })).json();
+  const tag = await (await call('/api/me/tags', {
+    method: 'POST',
+    cookie: alice.cookie,
+    body: { categoryId: category.id, name: '常用' },
+  })).json();
+
+  const createdResponse = await call('/api/me/bookmarks', {
+    method: 'POST',
+    cookie: alice.cookie,
+    body: {
+      name: 'Alice 收藏',
+      url: 'https://example.com/tool',
+      description: '只属于 Alice 的收藏',
+      userCategoryId: category.id,
+      userTagId: tag.id,
+    },
+  });
+  assert.equal(createdResponse.status, 201);
+  const created = await createdResponse.json();
+  assert.equal(created.name, 'Alice 收藏');
+  assert.equal(created.url, 'https://example.com/tool');
+  assert.equal(created.userCategoryId, category.id);
+  assert.equal(created.userTagId, tag.id);
+
+  const aliceSpace = await (await call('/api/me/space', { cookie: alice.cookie })).json();
+  assert.equal(aliceSpace.bookmarks.length, 1);
+  assert.equal(aliceSpace.favorites.length, 0);
+  // 一级标题（分类）下挂二级标题（标签），收藏归属到二级标题
+  assert.equal(aliceSpace.categories.length, 1);
+  assert.equal(aliceSpace.categories[0].id, category.id);
+  assert.equal(aliceSpace.categories[0].tags.length, 1);
+  assert.equal(aliceSpace.categories[0].tags[0].id, tag.id);
+  assert.equal(aliceSpace.bookmarks[0].userCategoryId, category.id);
+  assert.equal(aliceSpace.bookmarks[0].userTagId, tag.id);
+
+  // 其他注册用户看不到、也改不了 Alice 的标题与收藏
+  const bobSpace = await (await call('/api/me/space', { cookie: bob.cookie })).json();
+  assert.equal(bobSpace.bookmarks.length, 0);
+  assert.equal(bobSpace.categories.length, 0);
+  assert.equal((await call('/api/me/tags', {
+    method: 'POST',
+    cookie: bob.cookie,
+    body: { categoryId: category.id, name: '蹭用标题' },
+  })).status, 404);
+  assert.equal((await call('/api/me/bookmarks', {
+    method: 'POST',
+    cookie: bob.cookie,
+    body: { name: '蹭用收藏', url: 'https://example.com/bob', userCategoryId: category.id, userTagId: tag.id },
+  })).status, 404);
+  assert.equal((await call(`/api/me/bookmarks/${created.id}`, {
+    method: 'PUT',
+    cookie: bob.cookie,
+    body: { name: '篡改', url: 'https://example.org' },
+  })).status, 404);
+  assert.equal((await call(`/api/me/bookmarks/${created.id}`, {
+    method: 'DELETE',
+    cookie: bob.cookie,
+  })).status, 404);
+
+  // 收藏网址必须合法且不能写入管理员的全站内容
+  assert.equal((await call('/api/me/bookmarks', {
+    method: 'POST',
+    cookie: alice.cookie,
+    body: { name: '非法网址', url: 'javascript:alert(1)' },
+  })).status, 400);
+  const publicContent = await (await call('/api/content', { cookie: alice.cookie })).json();
+  assert.equal(publicContent.links.some((link) => link.name === 'Alice 收藏'), false);
+
+  // 二级标题必须属于所选的一级标题
+  const otherCategory = await (await call('/api/me/categories', {
+    method: 'POST',
+    cookie: alice.cookie,
+    body: { name: '另一个一级标题' },
+  })).json();
+  const otherTag = await (await call('/api/me/tags', {
+    method: 'POST',
+    cookie: alice.cookie,
+    body: { categoryId: otherCategory.id, name: '另一个二级标题' },
+  })).json();
+  assert.equal((await call(`/api/me/bookmarks/${created.id}`, {
+    method: 'PUT',
+    cookie: alice.cookie,
+    body: {
+      name: '层级不匹配',
+      url: 'https://example.com/mismatch',
+      userCategoryId: category.id,
+      userTagId: otherTag.id,
+    },
+  })).status, 400);
+
+  const updatedResponse = await call(`/api/me/bookmarks/${created.id}`, {
+    method: 'PUT',
+    cookie: alice.cookie,
+    body: {
+      name: 'Alice 新收藏',
+      url: 'https://example.org/new',
+      description: '更新后的描述',
+      userCategoryId: category.id,
+      userTagId: tag.id,
+    },
+  });
+  assert.equal(updatedResponse.status, 200);
+  assert.equal((await updatedResponse.json()).name, 'Alice 新收藏');
+
+  // 管理员内容保持原样，管理员个人空间也不会出现会员的收藏
+  const adminAfter = await (await call('/api/admin/content', { cookie: adminCookie })).json();
+  assert.deepEqual(adminAfter, adminBefore);
+  const adminSpace = await (await call('/api/me/space', { cookie: adminCookie })).json();
+  assert.equal(adminSpace.bookmarks.length, 0);
+
+  // 管理员调整全站内容后，Alice 的自建收藏仍然保留
+  const editedContent = structuredClone(adminBefore);
+  editedContent.site.brandName = 'Admin 修改后的站点名';
+  assert.equal((await call('/api/admin/content', {
+    method: 'PUT',
+    cookie: adminCookie,
+    body: editedContent,
+  })).status, 200);
+  const aliceAfterAdminEdit = await (await call('/api/me/space', { cookie: alice.cookie })).json();
+  assert.equal(aliceAfterAdminEdit.bookmarks.length, 1);
+  assert.equal(aliceAfterAdminEdit.bookmarks[0].name, 'Alice 新收藏');
+
+  assert.equal((await call(`/api/me/bookmarks/${created.id}`, {
+    method: 'DELETE',
+    cookie: alice.cookie,
+  })).status, 200);
+  const afterDelete = await (await call('/api/me/space', { cookie: alice.cookie })).json();
+  assert.equal(afterDelete.bookmarks.length, 0);
+});
+
 test('个人空间、收藏与站点提交审核', async () => {
   const call = client();
   const adminCookie = await login(call);
@@ -108,6 +251,24 @@ test('个人空间、收藏与站点提交审核', async () => {
   assert.equal(space.categories.length, 1);
   assert.equal(space.categories[0].tags.length, 1);
   assert.equal(space.favorites.length, 1);
+
+  // 收藏的二级标题必须属于所选一级标题
+  const otherCategory = await (await call('/api/me/categories', {
+    method: 'POST',
+    cookie: userCookie,
+    body: { name: '另一个一级标题' },
+  })).json();
+  const otherTag = await (await call('/api/me/tags', {
+    method: 'POST',
+    cookie: userCookie,
+    body: { categoryId: otherCategory.id, name: '另一个二级标题' },
+  })).json();
+  assert.equal((await call('/api/me/favorites', {
+    method: 'POST',
+    cookie: userCookie,
+    body: { linkId: defaultContent.links[0].id, userCategoryId: category.id, userTagId: otherTag.id },
+  })).status, 400);
+  assert.equal((await (await call('/api/me/space', { cookie: userCookie })).json()).favorites.length, 1);
 
   // 游客没有个人空间权限
   assert.equal((await call('/api/me/space')).status, 401);
@@ -211,6 +372,60 @@ test('用户与角色管理、注册开关和审计日志', async () => {
   assert.equal((await (await call('/api/session', { cookie: viewerCookie })).json()).authenticated, false);
 });
 
+test('并发审核同一提交只写入一条链接', async () => {
+  const call = client();
+  const adminCookie = await login(call);
+  const { cookie: userCookie } = await register(call);
+
+  const submitted = await (await call('/api/me/submissions', {
+    method: 'POST',
+    cookie: userCookie,
+    body: {
+      name: '并发提交站点',
+      url: 'https://example.com/concurrent',
+      categoryId: defaultContent.categories[0].id,
+    },
+  })).json();
+
+  const results = await Promise.all([
+    call(`/api/admin/submissions/${submitted.id}/review`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { status: 'approved' },
+    }),
+    call(`/api/admin/submissions/${submitted.id}/review`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { status: 'approved' },
+    }),
+  ]);
+  assert.deepEqual(results.map((response) => response.status).sort(), [200, 409]);
+
+  const adminContent = await (await call('/api/admin/content', { cookie: adminCookie })).json();
+  assert.equal(adminContent.links.filter((link) => link.name === '并发提交站点').length, 1);
+});
+
+test('管理员重置自己的密码时保留当前会话', async () => {
+  const call = client();
+  const firstCookie = await login(call);
+  const secondCookie = await login(call);
+  const session = await (await call('/api/session', { cookie: firstCookie })).json();
+
+  const reset = await call(`/api/admin/users/${session.user.id}`, {
+    method: 'PUT',
+    cookie: firstCookie,
+    body: { password: 'admin-self-reset' },
+  });
+  assert.equal(reset.status, 200);
+
+  assert.equal((await (await call('/api/session', { cookie: firstCookie })).json()).authenticated, true);
+  assert.equal((await (await call('/api/session', { cookie: secondCookie })).json()).authenticated, false);
+  assert.equal((await call('/api/login', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin-self-reset' },
+  })).status, 200);
+});
+
 test('修改密码保留当前会话并注销其他会话', async () => {
   const call = client();
   const firstCookie = await login(call);
@@ -261,6 +476,11 @@ test('上传权限、签名和大小校验以及图片 GET/HEAD', async () => {
   assert.equal(image.status, 200);
   assert.equal(image.headers.get('content-type'), 'image/png');
   assert.equal(image.headers.get('x-content-type-options'), 'nosniff');
+
+  // Vercel 会把 /uploads/* 重写到 /api/index?__route=uploads/*，仍需能取到图片
+  const rewritten = await call(`/api/index?__route=${url.slice(1)}`);
+  assert.equal(rewritten.status, 200);
+  assert.equal(rewritten.headers.get('content-type'), 'image/png');
 
   const head = await call(url, { method: 'HEAD' });
   assert.equal(head.status, 200);

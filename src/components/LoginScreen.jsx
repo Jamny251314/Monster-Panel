@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { LockKeyhole, ShieldCheck, UserRound, UserRoundPlus, X } from 'lucide-react';
+import { LockKeyhole, ShieldCheck, X } from 'lucide-react';
+import MonsterLogo from './MonsterLogo.jsx';
 
 // 本地项目主题插画（开发 / AI / 云服务 / 数据 / 设计 / 协作），供登录门禁的滚动背景墙使用。
 const WALL_ART = [
@@ -102,7 +103,7 @@ export default function LoginScreen({
           </button>
         )}
         <div className="login-gate-avatar" aria-hidden="true">
-          {submitting ? <UserRoundPlus size={44} strokeWidth={1.35} /> : <UserRound size={46} strokeWidth={1.35} />}
+          <MonsterLogo className="login-gate-logo" />
         </div>
         <span className="login-gate-kicker">Monster Panel</span>
         <h1 id="login-gate-title">{submitting ? '创建账户' : '账户验证'}</h1>

@@ -2,6 +2,7 @@ import { validateContent } from '../shared/default-content.js';
 import { toVisibleContent } from '../shared/content-access.js';
 import { getImageExtension } from '../shared/image-signature.js';
 import { classifyLink } from '../shared/ai-classify.js';
+import { withContentLock } from './content-lock.js';
 import {
   HttpError, clearSessionCookie, json, readJson, requestPath, sessionCookie,
 } from './http.js';
@@ -14,9 +15,11 @@ import {
   adminUpdateUser,
   authPayload,
   changeOwnPassword,
+  createPersonalBookmark,
   createPersonalCategory,
   createPersonalTag,
   createSubmission,
+  deletePersonalBookmark,
   deletePersonalCategory,
   deletePersonalTag,
   ensureDatabase,
@@ -39,6 +42,7 @@ import {
   resolveAuthForUser,
   reviewSubmission,
   saveFavorite,
+  updatePersonalBookmark,
   updatePersonalCategory,
   updatePersonalTag,
   updateSettings,
@@ -124,7 +128,7 @@ const routes = [
   {
     path: '/api/me/space',
     method: 'GET',
-    permission: 'space.manage',
+    permissions: ['space.manage', 'favorites.manage'],
     handler: async ({ db, auth }) => json(await getPersonalSpace(db, auth)),
   },
   {
@@ -174,6 +178,24 @@ const routes = [
     method: 'DELETE',
     permission: 'favorites.manage',
     handler: async ({ db, auth, params }) => json({ success: await removeFavorite(db, auth, params.linkId) }),
+  },
+  {
+    path: '/api/me/bookmarks',
+    method: 'POST',
+    permission: 'favorites.manage',
+    handler: async ({ db, auth, request }) => json(await createPersonalBookmark(db, auth, await readJson(request)), 201),
+  },
+  {
+    path: '/api/me/bookmarks/:id',
+    method: 'PUT',
+    permission: 'favorites.manage',
+    handler: async ({ db, auth, request, params }) => json(await updatePersonalBookmark(db, auth, params.id, await readJson(request))),
+  },
+  {
+    path: '/api/me/bookmarks/:id',
+    method: 'DELETE',
+    permission: 'favorites.manage',
+    handler: async ({ db, auth, params }) => json({ success: await deletePersonalBookmark(db, auth, params.id) }),
   },
   {
     path: '/api/me/password',
@@ -243,12 +265,14 @@ const routes = [
     permission: 'content.publish',
     handler: async ({ platform, request }) => {
       const body = await readJson(request);
-      const current = await platform.getContent();
-      if (body?.revision !== current.revision) throw new HttpError(409, '内容已在另一个窗口更新，请保留当前草稿并刷新后再核对保存');
-      const errors = validateContent(body);
-      if (errors.length) throw new HttpError(400, errors.slice(0, 8).join('；'));
-      const saved = await platform.saveContent({ ...body, revision: current.revision + 1 });
-      return json(saved);
+      return withContentLock(platform, async () => {
+        const current = await platform.getContent();
+        if (body?.revision !== current.revision) throw new HttpError(409, '内容已在另一个窗口更新，请保留当前草稿并刷新后再核对保存');
+        const errors = validateContent(body);
+        if (errors.length) throw new HttpError(400, errors.slice(0, 8).join('；'));
+        const saved = await platform.saveContent({ ...body, revision: current.revision + 1 });
+        return json(saved);
+      });
     },
   },
   {
