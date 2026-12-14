@@ -164,7 +164,9 @@ button:disabled {
 .site-background {
   position: fixed;
   inset: 0;
-  z-index: -3;
+  /* 不能用负 z-index：否则在有 sticky/stacking 上下文的区域会被 body 白色底色盖住，
+     形成顶部白色渐变带。用 0 让背景图铺满视口，内容再以更高层级呈现。 */
+  z-index: 0;
   background-color: var(--page-bg);
   background-image: var(--custom-background);
   background-position: center;
