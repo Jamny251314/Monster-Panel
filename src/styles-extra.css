@@ -1486,16 +1486,14 @@ select {
 .search-box input[type='search']::-webkit-search-decoration { -webkit-appearance:none; appearance:none; display:none; }
 .search-box input[type='search']::-ms-clear { display:none; width:0; height:0; }
 
-/* 搜索结果下：标题与标签/分组之间留足间距，避免拥挤 */
-.public-site.search-first .section-heading { margin-bottom: 22px !important; }
-.public-site.search-first .section-heading + .tab-list { margin-top: 0 !important; margin-bottom: 18px !important; }
-.public-site.search-first .secondary-heading { margin-top: 20px !important; }
-.public-site.search-first .secondary-group + .secondary-group { margin-top: 26px !important; }
+/* 搜索结果下：标题与标签/分组之间留足间距，避免拥挤
+   （正式的间距规则见下方“分类/搜索结果”一节） */
 
 
-/* 固定顶栏占位：Hero 内容从顶栏下方开始，状态胶囊不被拦腰截断 */
-.hero.hero-fx { padding-top: 82px !important; }
-.hero.hero-fx .hero-main { min-height: 56vh !important; padding-top: 8px !important; }
+/* 固定顶栏占位：Hero 内容从顶栏下方开始，状态胶囊不被拦腰截断
+   （正式数值以下方“顶栏贴顶无缝隙”规则为准） */
+.hero.hero-fx { padding-top: 66px !important; }
+.hero.hero-fx .hero-main { min-height: 52vh !important; padding-top: 0 !important; }
 
 
 /* 二级分组标题与卡片之间留出呼吸空间（搜索结果与常规浏览都适用） */
@@ -1506,14 +1504,24 @@ select {
 .section-heading { margin-bottom: 22px !important; }
 
 
-/* 固定顶栏占位：顶栏贴顶无缝隙，Hero 内容紧接其下 */
-.hero.hero-fx { padding-top: 68px !important; }
-.hero.hero-fx .hero-main { min-height: 52vh !important; padding-top: 6px !important; align-items: flex-start !important; padding-bottom: 10px !important; }
-.hero.hero-fx .hero-status-pill { margin-top: 10px !important; margin-bottom: 16px !important; }
+/* 固定顶栏占位：顶栏贴顶无缝隙，Hero 内容紧接其下（不留空条）
+   topbar 高度约 61px，Hero padding-top 取 66px，内容从其下方开始 */
+.hero.hero-fx { padding-top: 66px !important; }
+.hero.hero-fx .hero-main { min-height: 52vh !important; padding-top: 0 !important; align-items: flex-start !important; padding-bottom: 10px !important; }
+.hero.hero-fx .hero-status-pill { margin-top: 0 !important; margin-bottom: 16px !important; }
 
-/* 搜索结果/分类内容：标题与内容区（标签行/卡片）之间留足间距 */
-.section-heading { margin-bottom: 20px !important; }
-.section-heading + .section-content-transition > .tab-list { margin-top: 0 !important; margin-bottom: 18px !important; }
-.section-heading + .section-content-transition > .link-grid { margin-top: 6px !important; }
-.section-heading + .section-content-transition > .secondary-group:first-child { margin-top: 4px !important; }
-.section-content-transition > .empty-category { margin-top: 8px !important; }
+/* 分类/搜索结果：标题与内容区之间留足间距（解决“标题和标签/卡片挤在一起”） */
+.category-section { padding-top: 0 !important; margin-top: 0 !important; }
+.category-section + .category-section { margin-top: 34px !important; }
+.section-heading { margin-top: 0 !important; margin-bottom: 18px !important; gap: 14px !important; }
+.section-heading + .section-content-transition > .tab-list { margin-top: 4px !important; margin-bottom: 20px !important; }
+.section-heading + .section-content-transition > .link-grid { margin-top: 10px !important; }
+.section-heading + .section-content-transition > .secondary-group:first-child { margin-top: 8px !important; }
+.section-content-transition > .empty-category { margin-top: 10px !important; }
+
+/* 二级分组（同一分类下多个子分组/搜索展示）之间拉开距离 */
+.secondary-group { margin-top: 32px !important; }
+.secondary-group:first-child { margin-top: 8px !important; }
+.secondary-heading { margin-top: 0 !important; margin-bottom: 16px !important; gap: 10px !important; }
+.secondary-heading h3 { line-height: 1.35 !important; }
+.link-grid { row-gap: 20px !important; column-gap: 18px !important; }
