@@ -1453,7 +1453,7 @@ select {
 
 /* 顶栏固定悬浮在顶部：左右占满、纯实色、跟随主题，无半透明 */
 .hero-topbar{
-  position:fixed !important; top:0; left:0; right:0; z-index:35;
+  position:fixed !important; top:0 !important; left:0 !important; right:0 !important; z-index:35 !important;
   width:100% !important; max-width:none !important; margin:0 !important;
   padding:10px max(24px, calc((100vw - 1240px) / 2)) !important;
   background:var(--topbar-bg) !important;
@@ -1504,3 +1504,16 @@ select {
 .secondary-heading { margin-top: 4px !important; margin-bottom: 16px !important; }
 .link-grid { row-gap: 20px !important; }
 .section-heading { margin-bottom: 22px !important; }
+
+
+/* 固定顶栏占位：顶栏贴顶无缝隙，Hero 内容紧接其下 */
+.hero.hero-fx { padding-top: 68px !important; }
+.hero.hero-fx .hero-main { min-height: 52vh !important; padding-top: 6px !important; align-items: flex-start !important; padding-bottom: 10px !important; }
+.hero.hero-fx .hero-status-pill { margin-top: 10px !important; margin-bottom: 16px !important; }
+
+/* 搜索结果/分类内容：标题与内容区（标签行/卡片）之间留足间距 */
+.section-heading { margin-bottom: 20px !important; }
+.section-heading + .section-content-transition > .tab-list { margin-top: 0 !important; margin-bottom: 18px !important; }
+.section-heading + .section-content-transition > .link-grid { margin-top: 6px !important; }
+.section-heading + .section-content-transition > .secondary-group:first-child { margin-top: 4px !important; }
+.section-content-transition > .empty-category { margin-top: 8px !important; }
