@@ -1267,319 +1267,156 @@ select {
  *     仅保留一组，固定到右下角，与左下角的音乐播放器对称；
  *     滚动时始终可见，但不再遮挡顶部导航。仅改变定位，不改功能逻辑。
  * --------------------------------------------------------------------------- */
-.floating-controls {
+/* 主题控件：像音乐播放器一样贴右边缘悬浮（垂直居中） */
+.theme-switch{
   position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 35;
-  right: calc(20px + env(safe-area-inset-right, 0px));
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-  top: auto;
-  display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 14px 0 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-right: 0;
+  backdrop-filter: blur(14px);
+  box-shadow: -6px 0 20px -12px rgba(0,0,0,.25);
 }
-
+.theme-switch button{
+  width:34px; height:34px; border:0; border-radius:9px; background:transparent; color:var(--muted);
+  cursor:pointer; display:grid; place-items:center; transition:background .2s,color .2s;
+}
+.theme-switch button:hover{ background:var(--surface-muted); color:var(--text-strong); }
+.theme-switch button.active{ background:var(--accent-soft); color:var(--accent); }
 @media (max-width: 640px) {
-  .floating-controls {
-    right: calc(14px + env(safe-area-inset-right, 0px));
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  }
+  .theme-switch { padding: 4px 3px; }
+  .theme-switch button { width:30px; height:30px; }
 }
 
-/* ---------------------------------------------------------------------------
- * 11. 浮动控件：半透明 + 仅在滚动后出现（纯 CSS，不改 JS）
- *     原理：项目本就在 scrollY>520 时才渲染 .round-control（返回顶部按钮）。
- *     用 :has(.round-control) 检测这一状态，让整组在滚动后半透明浮现；
- *     悬停时恢复完全不透明便于操作；顶部时隐藏。
- * --------------------------------------------------------------------------- */
 .floating-controls {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(10px);
-  transition: opacity .28s ease, transform .28s cubic-bezier(.22,1,.36,1), visibility .28s;
+  display: none !important;
 }
 
-.floating-controls:has(.round-control) {
-  opacity: .5;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
+/* 顶部导航链接归入右侧：品牌靠左，链接与主题/登录一起靠右 */
+.page-width.hero-topbar { justify-content: space-between; padding-left: 4px; padding-right: 4px; }
+.hero-topbar .top-navigation {
+  flex: 0 1 auto;
+  margin-left: auto;
+  margin-right: 28px;
+  justify-content: flex-end;
+  gap: 18px 24px;
+}
+.hero-topbar .nav-actions { flex: 0 0 auto; }
+@media (max-width: 900px) {
+  .hero-topbar .top-navigation { margin-right: 6px; gap: 12px; }
+  .hero-topbar .top-navigation > a { font-size: 12px; }
 }
 
-.floating-controls:has(.round-control):hover,
-.floating-controls:has(.round-control):focus-within {
-  opacity: 1;
-}
+
 
 /* ---------------------------------------------------------------------------
- * 12. 登录门禁头像：改用 Monster Panel 小怪兽 LOGO
- *     LOGO SVG 自带紫蓝面板与描边，容器去掉原纯色渐变底以免双层方框叠加。
+ * 14. 标题上方状态胶囊 + 深色星空背景（参考悦玩机风格）
  * --------------------------------------------------------------------------- */
-.login-gate-avatar {
-  width: 84px;
-  height: 84px;
-  margin-bottom: 16px;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: 0 16px 34px -14px var(--halo-glow);
-  color: inherit;
+.hero-status-pill{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:7px 14px; margin-bottom:22px;
+  border:1px solid color-mix(in srgb, #22c55e 35%, var(--line));
+  border-radius:999px;
+  background: color-mix(in srgb, #22c55e 8%, var(--surface));
+  color:var(--muted); font-size:12px; letter-spacing:.02em;
+  backdrop-filter:blur(10px);
 }
+.hero-status-pill .status-dot{
+  width:7px; height:7px; border-radius:50%; background:#22c55e;
+  box-shadow:0 0 0 3px rgba(34,197,94,.16), 0 0 10px rgba(34,197,94,.7);
+  animation:status-pulse 2s ease-in-out infinite;
+}
+@keyframes status-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 
-.login-gate-logo {
-  width: 100%;
-  height: 100%;
+/* 深色模式星空：网格 + 漂浮光点，覆盖在现有光斑之上 */
+
+@media (prefers-reduced-motion: reduce){ .hero-status-pill .status-dot{ animation:none; } }
+
+
+/* ---------------------------------------------------------------------------
+ * 15. Hero 按 heihei.run 模板：星空 + 两行动画大标题 + 搜索/热门标签/统计
+ *     仅视觉与首屏结构，分类/卡片/功能保持原样
+ * --------------------------------------------------------------------------- */
+.hero.hero-fx {
+  position: relative;
   display: block;
-  animation: gate-logo-float 4s ease-in-out infinite;
+  min-height: 74vh;
+  padding: 34px 0 30px;
+}
+.hero.hero-fx .hero-stars{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background-image:
+    radial-gradient(circle at 8% 18%, var(--hero-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 18% 62%, var(--hero-star-2) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 32% 30%, var(--hero-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 46% 76%, var(--hero-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 58% 22%, var(--hero-star-2) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 72% 58%, var(--hero-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 86% 34%, var(--hero-star-2) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 94% 70%, var(--hero-star) 0 1px, transparent 1.6px),
+    linear-gradient(var(--hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+  background-size: 190px 170px, 230px 200px, 270px 220px, 210px 190px, 250px 210px, 220px 180px, 240px 200px, 200px 170px, 46px 46px, 46px 46px;
+  opacity:.62;
+  /* 固定铺满视口，滚动时始终一致，无边界 */
+  animation: star-drift 26s ease-in-out infinite alternate;
+}
+.hero.hero-fx .hero-spot{
+  display:none;
+}
+@keyframes star-drift{from{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}to{background-position:18px 14px,-14px 22px,22px -16px,-20px -18px,16px 20px,-18px 14px,20px -12px,-16px 24px,0 0,0 0}}
+
+.hero.hero-fx .hero-main{ display:flex; align-items:center; justify-content:center; min-height:64vh; padding:26px 0 0; }
+.hero.hero-fx .hero-copy{ display:flex; flex-direction:column; align-items:center; width:100%; }
+.hero.hero-fx .hero-status-pill{ margin-bottom:26px; }
+.hero.hero-fx .fx-title{
+  margin:0; font-family:'Sora','Noto Sans SC',sans-serif; font-weight:800;
+  font-size:clamp(42px,7.2vw,92px); line-height:1.12; letter-spacing:-2px; text-align:center;
+}
+.hero.hero-fx .fx-ln{ display:block; }
+.hero.hero-fx .fx-ln.grad-ln{
+  background:linear-gradient(100deg, var(--hero-title-a) 0%, var(--hero-title-b) 48%, var(--hero-title-c) 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.hero.hero-fx .fx-ch{ display:inline-block; opacity:0; transform:translateY(18px); animation:fx-ch-in .6s cubic-bezier(.22,1,.36,1) forwards; animation-delay:calc(var(--i) * .055s + .1s); }
+@keyframes fx-ch-in{to{opacity:1; transform:none}}
+.hero.hero-fx .hero-sub{ margin:22px 0 0; max-width:720px; color:var(--muted); font-size:15px; line-height:1.9; }
+.hero.hero-fx .hero-search{ width:min(680px,94vw); margin-top:30px; }
+.hero.hero-fx .search-box{ width:100%; margin-top:0; }
+.hero.hero-fx .hero-tags{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; justify-content:center; }
+.hero.hero-fx .hero-tags .ht-label{ display:inline-flex; align-items:center; color:var(--subtle); font-size:12px; margin-right:2px; }
+.hero.hero-fx .hero-tags button{
+  padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface);
+  color:var(--muted); font-size:12px; cursor:pointer; backdrop-filter:blur(8px);
+  transition:background .2s, color .2s, border-color .2s;
+}
+.hero.hero-fx .hero-tags button:hover{ background:var(--accent-soft); color:var(--accent-strong); border-color:var(--line-strong); }
+.hero.hero-fx .fx-stats{ display:flex; justify-content:center; gap:clamp(28px,7vw,84px); margin-top:44px; flex-wrap:wrap; }
+.hero.hero-fx .fx-stat{ display:flex; flex-direction:column; align-items:center; min-width:90px; }
+.hero.hero-fx .fx-stat b{ font-family:'Sora','Noto Sans SC',sans-serif; font-size:32px; font-weight:800; letter-spacing:-1px; color:var(--text-strong); }
+.hero.hero-fx .fx-stat b em{ font-size:14px; font-style:normal; font-weight:600; margin-left:3px; color:var(--muted); }
+.hero.hero-fx .fx-stat > span{ margin-top:6px; color:var(--subtle); font-size:12px; letter-spacing:.04em; }
+.hero.hero-fx .scroll-hint{ margin-top:34px; }
+.hero.hero-fx .hero-carousel-slot{ display:none; }
+@media (max-width: 640px){
+  .hero.hero-fx .fx-title{ font-size:clamp(36px,9vw,60px); letter-spacing:-1px; }
+  .hero.hero-fx .fx-stats{ gap:20px; }
+  .hero.hero-fx .fx-stat b{ font-size:24px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .hero.hero-fx .hero-stars{ animation:none; }
+  .hero.hero-fx .fx-ch{ opacity:1; transform:none; animation:none; }
 }
 
-@keyframes gate-logo-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .login-gate-logo { animation: none; }
-}
-
-/* ---------------------------------------------------------------------------
- * 13. 登录表单对齐修复
- *     输入框为 content-box + width:100% + padding/border，实际宽度比容器
- *     多出左右 padding+border（30px），导致右边缘突出、与其他控件不齐。
- *     改为 border-box 与按钮/标签一致，四者左右边缘严格对齐。
- * --------------------------------------------------------------------------- */
-.login-gate-input {
-  box-sizing: border-box;
-}
-
-/* ---------------------------------------------------------------------------
- * 14. Hero 右侧推荐轮播：紧凑专题卡片，与左侧文案视觉重量接近
- * --------------------------------------------------------------------------- */
-.hero-carousel-slot .recommendation-carousel {
-  width: 100%;
-  margin: 0;
-  padding: 12px;
-  border-radius: 16px;
-}
-
-.hero-carousel-slot .recommendation-carousel::before {
-  top: -16%;
-  right: -8%;
-  width: 60%;
-  height: 132%;
-}
-
-.hero-carousel-slot .recommendation-heading { margin-bottom: 8px; }
-.hero-carousel-slot .recommendation-heading h2 { font-size: 15px; }
-
-.hero-carousel-slot .recommendation-slide {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  padding: 2px;
-}
-
-.hero-carousel-slot .recommendation-image,
-.hero-carousel-slot .recommendation-placeholder {
-  width: 100%;
-  height: clamp(150px, 14vw, 172px);
-  border-radius: 14px;
-}
-
-.hero-carousel-slot .recommendation-placeholder > span { font-size: 46px; }
-
-.hero-carousel-slot .recommendation-copy {
-  gap: 6px;
-  padding-right: 0;
-}
-
-.hero-carousel-slot .recommendation-copy strong { font-size: 16px; }
-.hero-carousel-slot .recommendation-copy > span:last-child { font-size: 12.5px; line-height: 1.6; }
-.hero-carousel-slot .carousel-dots { margin-top: 8px; }
-
-/* 窄屏下 Hero 变为上下堆叠，轮播用横向卡片降低整体高度 */
-@media (max-width: 1024px) {
-  .hero-carousel-slot .recommendation-slide {
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .hero-carousel-slot .recommendation-image,
-  .hero-carousel-slot .recommendation-placeholder {
-    width: 120px;
-    height: 96px;
-  }
-
-  .hero-carousel-slot .recommendation-placeholder > span { font-size: 32px; }
-}
-
-@media (max-width: 640px) {
-  .hero-carousel-slot .recommendation-slide {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .hero-carousel-slot .recommendation-image,
-  .hero-carousel-slot .recommendation-placeholder {
-    width: 100%;
-    height: 180px;
-  }
-
-  .hero-carousel-slot .recommendation-placeholder > span { font-size: 44px; }
-}
-
-/* ---------------------------------------------------------------------------
- * 15. 二级分组下的书签卡片：只压缩纵向高度，保留原有宽度与视觉尺寸
- * --------------------------------------------------------------------------- */
-.link-card-link {
-  min-height: 92px;
-  gap: 8px;
-  padding: 12px 16px;
-}
-
-.link-card.has-favorite .link-card-link { padding-right: 42px; }
-.link-description { min-height: 0; }
-
-/* ---------------------------------------------------------------------------
- * 16. 后台权限列表对齐、分类列表留白、首页一级标题横线收短
- * --------------------------------------------------------------------------- */
-.permission-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-
-.permission-group { width: 100%; }
-
-.permission-group label,
-.permission-groups > label {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 150px;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 3px 0;
-  white-space: nowrap;
-}
-
-.permission-group label .perm-name,
-.permission-groups > label .perm-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.permission-group label small,
-.permission-groups > label small {
-  justify-self: end;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--subtle);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
-}
-
-.permission-group input,
-.permission-groups > label input {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-}
-
-.category-list {
-  padding: 10px;
-  border-radius: 10px;
-}
-
-.category-list-heading { padding: 4px 6px 14px 8px; }
-
-.category-list-item {
-  margin-bottom: 2px;
-  border-radius: 8px;
-}
-
-.category-select {
-  gap: 8px;
-  padding: 9px 8px;
-  font-size: 13.5px;
-}
-
-.category-select > span {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--surface-solid);
-  font-size: 12px;
-}
-
-.category-order { flex-basis: 24px; }
-.category-order button { width: 18px; height: 18px; }
-
-@media (min-width: 641px) {
-  .category-manager {
-    grid-template-columns: 190px minmax(0, 1fr);
-    gap: 20px;
-  }
-}
-
-/* 现有角色卡片：名称 / 编码 / 徽标分列，统计信息独立一行，避免拥挤重叠 */
-.role-item-heading {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.role-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "name code badge"
-    "meta meta meta";
-  align-items: center;
-  gap: 4px 8px;
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.role-summary strong {
-  grid-area: name;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.role-summary > span:not(.system-badge) {
-  grid-area: code;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.role-summary .system-badge { grid-area: badge; }
-.role-summary small { grid-area: meta; }
-.role-actions { flex: 0 0 auto; align-self: center; margin-top: 0; }
-
-/* Hero 与下方分类导航之间留出更舒适的呼吸空间 */
-.navigation-layout { margin-top: 28px; }
-.section-heading { margin-bottom: 18px; }
-
-/* 一级分类标题后的装饰线不再横贯整行 */
-.section-line {
-  flex: 0 0 56px;
-  min-width: 0;
-  max-width: 56px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), transparent);
-}
+/* 彻底消除背景过渡带：隐藏定位光斑与遮罩层，只保留纯色底 + 固定均匀星空 */
+.site-background .background-orb,
+.site-background .background-geometry { display: none !important; }
+.site-background::after { display: none !important; }

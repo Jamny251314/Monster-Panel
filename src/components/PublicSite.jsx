@@ -1176,6 +1176,8 @@ export default function PublicSite({
         )}
       </div>
 
+      <ThemeControl preference={theme.preference} setPreference={theme.setPreference} labels={site.labels} />
+
       <div className={`hero-topbar page-width${topbarScrolled ? ' is-scrolled' : ''}`}>
         <a className="brand brand-top" href="#top" aria-label={site.brandName}>
           <MonsterLogo />
@@ -1187,7 +1189,6 @@ export default function PublicSite({
           ))}
         </nav>
         <div className="nav-actions">
-            <ThemeControl preference={theme.preference} setPreference={theme.setPreference} labels={site.labels} />
             {session.authenticated ? (
               <>
                 {session.permissions.includes('submissions.create') && (
@@ -1247,53 +1248,71 @@ export default function PublicSite({
         </div>
       </div>
 
-      <header className="hero hero-layout page-width" id="top">
+      <header className="hero hero-fx page-width" id="top">
+        <div className="hero-stars" aria-hidden="true" />
+        <div className="hero-spot" aria-hidden="true" />
         <div className="hero-main">
           <div className="hero-copy">
-            <div className="hero-eyebrow">YOUR PERSONAL WEB</div>
-            <h1 className="hero-kinetic">
-              <span className="hero-word">{site.hero.accent || '你收藏的'}</span>
-              <span className="hero-word">{site.hero.main || '都在这里'}</span>
+            <div className="hero-status-pill"><span className="status-dot" />已收录 <b>{visibleLinks.length}</b> 款精选站点 · 持续更新中</div>
+            <h1 className="fx-title">
+              <span className="fx-ln">{(site.hero.accent || '你收藏的').split('').map((ch, i) => (
+                <span className="fx-ch" style={{ '--i': i }} key={`a-${i}`}>{ch}</span>
+              ))}</span>
+              <span className="fx-ln grad-ln">{site.hero.main || '都在这里'}</span>
             </h1>
             <p className="hero-sub">{site.hero.description}</p>
-            <label className="search-box">
-              <Search size={18} strokeWidth={1.8} />
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={site.search.placeholder}
-                aria-label={site.search.placeholder}
-              />
-              {query && (
-                <button type="button" onClick={() => setQuery('')} aria-label={site.labels.clearSearch}>
-                  <X size={15} />
-                </button>
+            <div className="hero-search">
+              <label className="search-box">
+                <Search size={19} strokeWidth={1.8} />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={site.search.placeholder}
+                  aria-label={site.search.placeholder}
+                />
+                {query && (
+                  <button type="button" onClick={() => setQuery('')} aria-label={site.labels.clearSearch}>
+                    <X size={15} />
+                  </button>
+                )}
+                {hasRecommendations && (
+                  <button
+                    ref={featureTriggerRef}
+                    type="button"
+                    className={`feature-trigger${featureOpen ? ' active' : ''}`}
+                    aria-expanded={featureOpen}
+                    aria-label={site.recommendation.title ? `打开${site.recommendation.title}` : '打开精选推荐'}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setFeatureOpen((open) => !open);
+                    }}
+                  >
+                    <Star size={12} fill="currentColor" />
+                    <span>精选</span>
+                  </button>
+                )}
+                <kbd>/</kbd>
+              </label>
+              {allCategories.length > 1 && (
+                <div className="hero-tags">
+                  <span className="ht-label">热门搜索</span>
+                  {allCategories.slice(0, 7).map((category) => (
+                    <button type="button" key={category.id} onClick={() => setQuery(category.name)}>{category.name}</button>
+                  ))}
+                </div>
               )}
-              {hasRecommendations && (
-                <button
-                  ref={featureTriggerRef}
-                  type="button"
-                  className={`feature-trigger${featureOpen ? ' active' : ''}`}
-                  aria-expanded={featureOpen}
-                  aria-label={site.recommendation.title ? `打开${site.recommendation.title}` : '打开精选推荐'}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setFeatureOpen((open) => !open);
-                  }}
-                >
-                  <Star size={12} fill="currentColor" />
-                  <span>精选</span>
-                </button>
-              )}
-              <kbd>/</kbd>
-            </label>
+            </div>
+            <div className="fx-stats">
+              <div className="fx-stat"><b>{visibleLinks.length}<em>款</em></b><span>收录站点</span></div>
+              <div className="fx-stat"><b>{allCategories.length}<em>个</em></b><span>站点分类</span></div>
+              <div className="fx-stat"><b>{allCategories.reduce((sum, category) => sum + (category.tabs?.length || 0), 0)}<em>个</em></b><span>二级标签</span></div>
+            </div>
             <div className="scroll-hint">↓ &nbsp;SCROLL TO EXPLORE</div>
           </div>
         </div>
         <div className="hero-carousel-slot" ref={featureRef}>
-          {/* 只在展开「精选」时才挂载轮播，避免后台配置的外部图片在首屏偷偷加载 */}
           {featureOpen && <RecommendationCarousel recommendation={site.recommendation} />}
         </div>
       </header>

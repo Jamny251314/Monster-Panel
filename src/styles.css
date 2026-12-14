@@ -22,6 +22,16 @@
   --danger: #d95b67;
   --orb1:#a9bdf7;--orb2:#8ec9f5;--orb3:#d4ddf6;--orb-op:.4;--orb-op3:.26;
   --halo-a:rgba(79,111,232,.7);--halo-b:rgba(124,155,242,.45);--halo-glow:rgba(79,111,232,.26);
+  /* 统一的背景光斑与 Hero 配色：随明/暗主题切换，避免换主题格格不入 */
+  --bg-glow-1:rgba(118,170,247,.42);
+  --bg-glow-2:rgba(158,176,244,.36);
+  --bg-glow-3:rgba(178,166,232,.28);
+  --bg-base-1:#f5f8ff;--bg-base-2:#f3f2fb;--bg-base-3:#eef6fc;
+  --hero-star:rgba(90,130,210,.55);
+  --hero-star-2:rgba(150,120,220,.45);
+  --hero-grid:rgba(110,140,200,.06);
+  --hero-spot:rgba(110,150,235,.14);
+  --hero-title-a:#38bdf8;--hero-title-b:#6366f1;--hero-title-c:#a855f7;
   /* 品牌图形与加载动画用色：随明暗主题 / tweakcn 主题切换 */
   --brand-a:#4f6fe8;--brand-b:#7c9bf2;
   --brand-face-a:#6e86ee;--brand-face-b:#4e66d6;
@@ -49,6 +59,15 @@
   --danger: #ef8a94;
   --orb1:#5b7fe8;--orb2:#2c9ccf;--orb3:#6b8fe8;--orb-op:.5;--orb-op3:.3;
   --halo-a:rgba(143,169,255,.8);--halo-b:rgba(121,199,245,.6);--halo-glow:rgba(143,169,255,.4);
+  --bg-glow-1:rgba(70,110,210,.28);
+  --bg-glow-2:rgba(105,85,190,.24);
+  --bg-glow-3:rgba(45,120,175,.2);
+  --bg-base-1:#0b101c;--bg-base-2:#0a0d18;--bg-base-3:#080b14;
+  --hero-star:rgba(150,190,255,.7);
+  --hero-star-2:rgba(180,150,255,.55);
+  --hero-grid:rgba(150,180,255,.07);
+  --hero-spot:rgba(90,130,240,.18);
+  --hero-title-a:#38bdf8;--hero-title-b:#8fa9ff;--hero-title-c:#c084fc;
   --brand-a:#8fa9ff;--brand-b:#79c7f5;
   --brand-face-a:#a5bcff;--brand-face-b:#6e8be8;
   --brand-ink:#0e1633;--brand-brow:#9db4ff;--brand-cheek:#ff9cc9;
@@ -161,39 +180,14 @@ button:disabled {
   opacity: var(--background-overlay);
 }
 
-.site-background.preset-blue {
-  background-image:
-    radial-gradient(ellipse 65% 52% at 9% 8%, rgba(135, 185, 248, 0.33), transparent 70%),
-    radial-gradient(ellipse 48% 58% at 93% 18%, rgba(162, 176, 242, 0.3), transparent 72%),
-    radial-gradient(ellipse 45% 40% at 4% 82%, rgba(179, 169, 235, 0.23), transparent 70%),
-    radial-gradient(ellipse 45% 45% at 93% 82%, rgba(132, 194, 239, 0.28), transparent 72%),
-    linear-gradient(135deg, #f5f9ff, #f2f1fb 56%, #eef6fc);
-}
-.site-background.preset-violet {
-  background-image:
-    radial-gradient(ellipse 58% 55% at 5% 12%, rgba(191, 174, 233, 0.34), transparent 70%),
-    radial-gradient(ellipse 52% 52% at 92% 12%, rgba(159, 188, 234, 0.28), transparent 70%),
-    radial-gradient(ellipse 48% 48% at 82% 88%, rgba(211, 174, 218, 0.24), transparent 72%),
-    linear-gradient(135deg, #faf8fd, #f2f4fb 58%, #f8f4fa);
-}
-.site-background.preset-mist {
-  background-image:
-    radial-gradient(ellipse 62% 50% at 12% 8%, rgba(174, 205, 231, 0.32), transparent 70%),
-    radial-gradient(ellipse 45% 45% at 88% 78%, rgba(194, 184, 224, 0.28), transparent 72%),
-    linear-gradient(135deg, #f7fafd, #f2f6fa 55%, #f5f4f9);
-}
-.site-background.preset-sand {
-  background-image:
-    radial-gradient(ellipse 55% 50% at 10% 10%, rgba(228, 198, 163, 0.28), transparent 70%),
-    radial-gradient(ellipse 50% 50% at 90% 18%, rgba(206, 188, 215, 0.22), transparent 70%),
-    linear-gradient(135deg, #fbf8f4, #f6f3ef 58%, #f7f5f2);
-}
+/* 纯色背景：避免任何基于位置的渐变造成水平过渡带，明暗主题各自统一底色 */
+.site-background.preset-blue,
+.site-background.preset-violet,
+.site-background.preset-mist,
+.site-background.preset-sand,
 .site-background.preset-ink {
-  background-image:
-    radial-gradient(ellipse 58% 55% at 8% 10%, rgba(92, 128, 210, 0.26), transparent 70%),
-    radial-gradient(ellipse 48% 50% at 90% 16%, rgba(126, 112, 196, 0.24), transparent 70%),
-    radial-gradient(ellipse 45% 45% at 78% 85%, rgba(72, 142, 190, 0.2), transparent 72%),
-    linear-gradient(135deg, #0f1520, #131a27 56%, #101722);
+  background-image: none;
+  background-color: var(--page-bg);
 }
 .background-orb,.background-geometry{position:absolute;pointer-events:none}
 .background-orb{border-radius:50%;filter:blur(90px);opacity:var(--orb-op);transition:background .35s,opacity .35s}
