@@ -1420,3 +1420,8 @@ select {
 .site-background .background-orb,
 .site-background .background-geometry { display: none !important; }
 .site-background::after { display: none !important; }
+
+
+/* 彻底移除滚动时顶部的渐隐底衬（白色过渡带），背景图/纯色底直接贯通 */
+.public-site.search-first.is-scrolled::before,
+.public-site.search-first.header-hidden.is-scrolled::before { display: none !important; }
