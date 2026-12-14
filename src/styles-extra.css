@@ -1373,9 +1373,9 @@ select {
 }
 @keyframes star-drift{from{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}to{background-position:18px 14px,-14px 22px,22px -16px,-20px -18px,16px 20px,-18px 14px,20px -12px,-16px 24px,0 0,0 0}}
 
-.hero.hero-fx .hero-main{ display:flex; align-items:center; justify-content:center; min-height:64vh; padding:26px 0 0; }
+.hero.hero-fx .hero-main{ display:flex; align-items:center; justify-content:center; min-height:60vh; padding:12px 0 0; }
 .hero.hero-fx .hero-copy{ display:flex; flex-direction:column; align-items:center; width:100%; }
-.hero.hero-fx .hero-status-pill{ margin-bottom:26px; }
+.hero.hero-fx .hero-status-pill{ margin-bottom:18px; }
 .hero.hero-fx .fx-title{
   margin:0; font-family:'Sora','Noto Sans SC',sans-serif; font-weight:800;
   font-size:clamp(42px,7.2vw,92px); line-height:1.12; letter-spacing:-2px; text-align:center;
@@ -1479,3 +1479,28 @@ select {
 :root[data-theme='dark'] .hero-topbar .brand-mark { stroke: #8fa9ff !important; }
 
 
+
+
+/* 隐藏 type=search 原生清除按钮，只保留自定义的 X */
+.search-box input[type='search']::-webkit-search-cancel-button,
+.search-box input[type='search']::-webkit-search-decoration { -webkit-appearance:none; appearance:none; display:none; }
+.search-box input[type='search']::-ms-clear { display:none; width:0; height:0; }
+
+/* 搜索结果下：标题与标签/分组之间留足间距，避免拥挤 */
+.public-site.search-first .section-heading { margin-bottom: 22px !important; }
+.public-site.search-first .section-heading + .tab-list { margin-top: 0 !important; margin-bottom: 18px !important; }
+.public-site.search-first .secondary-heading { margin-top: 20px !important; }
+.public-site.search-first .secondary-group + .secondary-group { margin-top: 26px !important; }
+
+
+/* 固定顶栏占位：Hero 内容从顶栏下方开始，状态胶囊不被拦腰截断 */
+.hero.hero-fx { padding-top: 82px !important; }
+.hero.hero-fx .hero-main { min-height: 56vh !important; padding-top: 8px !important; }
+
+
+/* 二级分组标题与卡片之间留出呼吸空间（搜索结果与常规浏览都适用） */
+.secondary-group { margin-top: 28px !important; }
+.secondary-group:first-of-type { margin-top: 8px !important; }
+.secondary-heading { margin-top: 4px !important; margin-bottom: 16px !important; }
+.link-grid { row-gap: 20px !important; }
+.section-heading { margin-bottom: 22px !important; }
