@@ -1450,32 +1450,32 @@ select {
 .category-arrow.left{ left:-12px; }
 .category-arrow.right{ right:-12px; }
 
-.secondary-tabs-toggle{
-  display:inline-flex; align-items:center; gap:5px;
-  padding:5px 10px; border:1px solid var(--line); border-radius:8px;
-  background:var(--surface); color:var(--muted); font-size:12px; cursor:pointer;
-  transition:color .18s, border-color .18s, background .18s;
-  white-space:nowrap; flex:0 0 auto;
-}
-.secondary-tabs-toggle:hover{ color:var(--accent); border-color:var(--line-strong); }
-.secondary-tabs-toggle svg{ transition:transform .2s; }
-.secondary-tabs-toggle svg.rotated{ transform:rotate(180deg); }
 
-/* 顶栏固定悬浮在顶部，不随滚动隐藏 */
+/* 顶栏固定悬浮在顶部：左右占满、纯实色、跟随主题，无半透明 */
 .hero-topbar{
   position:fixed !important; top:0; left:0; right:0; z-index:35;
-  width:min(1240px, calc(100% - 48px)) !important; margin:0 auto !important;
-  background:var(--surface) !important;
-  border:1px solid var(--line); border-top:0;
-  border-radius:0 0 14px 14px;
-  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
-  box-shadow:0 6px 20px -12px rgba(0,0,0,.2);
+  width:100% !important; max-width:none !important; margin:0 !important;
+  padding:10px max(24px, calc((100vw - 1240px) / 2)) !important;
+  background:var(--topbar-bg) !important;
+  border:0 !important; border-bottom:1px solid var(--line) !important;
+  border-radius:0 !important;
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  box-shadow:0 2px 10px -6px rgba(0,0,0,.18) !important;
 }
-.public-site.search-first.header-hidden .hero-topbar{
-  transform:none !important; opacity:1 !important; pointer-events:auto !important;
-}
-/* 顶栏占位，避免固定后 Hero 内容被挡 */
-.hero.hero-fx{ padding-top:96px !important; }
+:root[data-theme='dark'] .hero-topbar{ background:var(--topbar-bg) !important; }
+
+/* 顶栏文字强制跟随明暗主题：用固定色值，避免被背景图色调覆盖成白底白字 */
+.hero-topbar .brand-name .m,
+.hero-topbar .brand-name .p,
+.hero-topbar .top-navigation > a,
+.hero-topbar .nav-cta,
+.hero-topbar .account-trigger { color: #151824 !important; }
+.hero-topbar .brand-mark { stroke: #4f6fe8 !important; }
+:root[data-theme='dark'] .hero-topbar .brand-name .m,
+:root[data-theme='dark'] .hero-topbar .brand-name .p,
+:root[data-theme='dark'] .hero-topbar .top-navigation > a,
+:root[data-theme='dark'] .hero-topbar .nav-cta,
+:root[data-theme='dark'] .hero-topbar .account-trigger { color: #eef0f8 !important; }
+:root[data-theme='dark'] .hero-topbar .brand-mark { stroke: #8fa9ff !important; }
 
 
-.category-arrow.disabled{ opacity:.35; pointer-events:none; }

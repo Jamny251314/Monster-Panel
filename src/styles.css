@@ -36,6 +36,8 @@
   --brand-a:#4f6fe8;--brand-b:#7c9bf2;
   --brand-face-a:#6e86ee;--brand-face-b:#4e66d6;
   --brand-ink:#26306b;--brand-brow:#3e52a8;--brand-cheek:#ff9cc9;
+  /* 固定顶栏：纯实色，跟随明暗主题（不受背景图明暗色调影响） */
+  --topbar-bg:#ffffff;
 }
 
 :root[data-theme='dark'] {
@@ -71,6 +73,7 @@
   --brand-a:#8fa9ff;--brand-b:#79c7f5;
   --brand-face-a:#a5bcff;--brand-face-b:#6e8be8;
   --brand-ink:#0e1633;--brand-brow:#9db4ff;--brand-cheek:#ff9cc9;
+  --topbar-bg:#101622;
 }
 
 html {

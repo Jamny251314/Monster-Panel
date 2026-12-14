@@ -871,7 +871,6 @@ export default function PublicSite({
   const [headerHidden, setHeaderHidden] = useState(false);
   const lastScrollY = useRef(0);
   const [featureOpen, setFeatureOpen] = useState(false);
-  const [secondaryTabsOpen, setSecondaryTabsOpen] = useState(false);
   const [categoryArrowState, setCategoryArrowState] = useState({ left: false, right: true });
   const featureRef = useRef(null);
   const featureTriggerRef = useRef(null);
@@ -1050,7 +1049,6 @@ export default function PublicSite({
 
   const scrollToCategory = (id) => {
     setActiveCategory(id);
-    setSecondaryTabsOpen(false);
     requestAnimationFrame(() => {
       document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1440,17 +1438,6 @@ export default function PublicSite({
                     {category.isPersonalSpace && onOpenSpace && (
                       <button type="button" className="text-button" onClick={onOpenSpace}>管理我的空间</button>
                     )}
-                    {!category.isPersonalSpace && !normalizedQuery && category.tabs.length > 0 && (
-                      <button
-                        type="button"
-                        className="secondary-tabs-toggle"
-                        aria-expanded={secondaryTabsOpen}
-                        onClick={() => setSecondaryTabsOpen((open) => !open)}
-                      >
-                        {secondaryTabsOpen ? '收起二级分类' : '展开二级分类'}
-                        <ChevronDown size={14} className={secondaryTabsOpen ? 'rotated' : ''} />
-                      </button>
-                    )}
                     <span className="section-line" />
                   </div>
                   <div
@@ -1466,7 +1453,7 @@ export default function PublicSite({
                     />
                   ) : (
                   <>
-                  {!normalizedQuery && category.tabs.length > 0 && secondaryTabsOpen && (
+                  {!normalizedQuery && category.tabs.length > 0 && (
                     <div className="tab-list" role="tablist" aria-label={`${category.name}二级分类`}>
                       <button
                         type="button"
