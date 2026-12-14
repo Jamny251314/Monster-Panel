@@ -871,6 +871,8 @@ export default function PublicSite({
   const [headerHidden, setHeaderHidden] = useState(false);
   const lastScrollY = useRef(0);
   const [featureOpen, setFeatureOpen] = useState(false);
+  const [secondaryTabsOpen, setSecondaryTabsOpen] = useState(false);
+  const [categoryArrowState, setCategoryArrowState] = useState({ left: false, right: true });
   const featureRef = useRef(null);
   const featureTriggerRef = useRef(null);
   const [bgTone, setBgTone] = useState('light');
@@ -1048,6 +1050,7 @@ export default function PublicSite({
 
   const scrollToCategory = (id) => {
     setActiveCategory(id);
+    setSecondaryTabsOpen(false);
     requestAnimationFrame(() => {
       document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1085,6 +1088,38 @@ export default function PublicSite({
   const renderedCategories = allCategories.filter((category) => (
     !normalizedQuery || matchingLinks.some((link) => link.categoryId === category.id)
   ));
+
+  const scrollCategoryTabs = (direction) => {
+    const container = categoryTabsRef.current;
+    if (!container) return;
+    const amount = Math.max(220, container.clientWidth * 0.7);
+    container.scrollBy({ left: direction === 'left' ? -amount : amount, behavior: 'smooth' });
+  };
+
+  const updateCategoryArrowState = () => {
+    const container = categoryTabsRef.current;
+    if (!container) return;
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    setCategoryArrowState({
+      left: container.scrollLeft > 4,
+      right: container.scrollLeft < maxScroll - 4,
+    });
+  };
+
+  useEffect(() => {
+    updateCategoryArrowState();
+    const container = categoryTabsRef.current;
+    if (!container) return undefined;
+    const onScroll = () => updateCategoryArrowState();
+    container.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [renderedCategories.length]);
+
+
   const currentCategory = renderedCategories.find((category) => category.id === activeCategory) || renderedCategories[0] || null;
   const displayedCategories = normalizedQuery ? renderedCategories : (currentCategory ? [currentCategory] : []);
   const hasSearchResults = !normalizedQuery || matchingLinks.length > 0;
@@ -1322,7 +1357,17 @@ export default function PublicSite({
           <div className="navigation-left">
             <aside className="category-sidebar glass-panel" aria-label="网站分类">
             <div className="side-title">CATEGORIES</div>
-            <nav className="category-tabs" aria-label="网站分类" ref={categoryTabsRef}>
+            <div className="category-tabs-shell">
+              <button
+                type="button"
+                className={`category-arrow left${categoryArrowState.left ? '' : ' disabled'}`}
+                aria-label="向左滚动分类"
+                aria-disabled={!categoryArrowState.left}
+                onClick={() => scrollCategoryTabs('left')}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <nav className="category-tabs" aria-label="网站分类" ref={categoryTabsRef} onScroll={updateCategoryArrowState}>
               {renderedCategories.map((category) => {
                 const count = matchingLinks.filter((l) => l.categoryId === category.id).length;
                 return (
@@ -1345,7 +1390,17 @@ export default function PublicSite({
                   </button>
                 );
               })}
-            </nav>
+              </nav>
+              <button
+                type="button"
+                className={`category-arrow right${categoryArrowState.right ? '' : ' disabled'}`}
+                aria-label="向右滚动分类"
+                aria-disabled={!categoryArrowState.right}
+                onClick={() => scrollCategoryTabs('right')}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
             <div className="side-stat">
               <div className="big">{matchingLinks.length}</div>
               <div className="lbl">个收藏站点</div>
@@ -1385,6 +1440,17 @@ export default function PublicSite({
                     {category.isPersonalSpace && onOpenSpace && (
                       <button type="button" className="text-button" onClick={onOpenSpace}>管理我的空间</button>
                     )}
+                    {!category.isPersonalSpace && !normalizedQuery && category.tabs.length > 0 && (
+                      <button
+                        type="button"
+                        className="secondary-tabs-toggle"
+                        aria-expanded={secondaryTabsOpen}
+                        onClick={() => setSecondaryTabsOpen((open) => !open)}
+                      >
+                        {secondaryTabsOpen ? '收起二级分类' : '展开二级分类'}
+                        <ChevronDown size={14} className={secondaryTabsOpen ? 'rotated' : ''} />
+                      </button>
+                    )}
                     <span className="section-line" />
                   </div>
                   <div
@@ -1400,7 +1466,7 @@ export default function PublicSite({
                     />
                   ) : (
                   <>
-                  {!normalizedQuery && category.tabs.length > 0 && (
+                  {!normalizedQuery && category.tabs.length > 0 && secondaryTabsOpen && (
                     <div className="tab-list" role="tablist" aria-label={`${category.name}二级分类`}>
                       <button
                         type="button"

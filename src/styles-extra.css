@@ -1425,3 +1425,57 @@ select {
 /* 彻底移除滚动时顶部的渐隐底衬（白色过渡带），背景图/纯色底直接贯通 */
 .public-site.search-first.is-scrolled::before,
 .public-site.search-first.header-hidden.is-scrolled::before { display: none !important; }
+
+
+/* ---------------------------------------------------------------------------
+ * 16. 一级分类横向滚动 + 左右箭头；二级分类默认收起；顶栏固定悬浮
+ * --------------------------------------------------------------------------- */
+.category-tabs-shell{ position:relative; display:flex; align-items:center; width:100%; min-width:0; }
+.category-tabs-shell .category-tabs{
+  display:flex; flex-direction:row; flex-wrap:nowrap; gap:8px;
+  width:100%; min-width:0; overflow-x:auto; overflow-y:hidden;
+  scroll-behavior:smooth; scrollbar-width:none; padding:4px 2px;
+}
+.category-tabs-shell .category-tabs::-webkit-scrollbar{ display:none; }
+.category-tabs-shell .category-tabs button{ flex:0 0 auto; white-space:nowrap; }
+.category-arrow{
+  position:absolute; top:50%; transform:translateY(-50%); z-index:5;
+  width:28px; height:28px; display:grid; place-items:center; padding:0;
+  border:1px solid var(--line); border-radius:50%;
+  background:var(--surface-solid); color:var(--muted); cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,.12);
+  transition:color .18s, border-color .18s, background .18s;
+}
+.category-arrow:hover{ color:var(--accent); border-color:var(--line-strong); background:var(--surface-muted); }
+.category-arrow.left{ left:-12px; }
+.category-arrow.right{ right:-12px; }
+
+.secondary-tabs-toggle{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:5px 10px; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface); color:var(--muted); font-size:12px; cursor:pointer;
+  transition:color .18s, border-color .18s, background .18s;
+  white-space:nowrap; flex:0 0 auto;
+}
+.secondary-tabs-toggle:hover{ color:var(--accent); border-color:var(--line-strong); }
+.secondary-tabs-toggle svg{ transition:transform .2s; }
+.secondary-tabs-toggle svg.rotated{ transform:rotate(180deg); }
+
+/* 顶栏固定悬浮在顶部，不随滚动隐藏 */
+.hero-topbar{
+  position:fixed !important; top:0; left:0; right:0; z-index:35;
+  width:min(1240px, calc(100% - 48px)) !important; margin:0 auto !important;
+  background:var(--surface) !important;
+  border:1px solid var(--line); border-top:0;
+  border-radius:0 0 14px 14px;
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 6px 20px -12px rgba(0,0,0,.2);
+}
+.public-site.search-first.header-hidden .hero-topbar{
+  transform:none !important; opacity:1 !important; pointer-events:auto !important;
+}
+/* 顶栏占位，避免固定后 Hero 内容被挡 */
+.hero.hero-fx{ padding-top:96px !important; }
+
+
+.category-arrow.disabled{ opacity:.35; pointer-events:none; }
