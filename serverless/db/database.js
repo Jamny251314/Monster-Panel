@@ -26,6 +26,41 @@ export function createSqliteDatabase(database) {
   };
 }
 
+// 将多语句 SQL 拆分为单条语句，正确处理引号内的分号与转义引号。
+function splitSqlStatements(sql) {
+  const statements = [];
+  let current = '';
+  let quote = null;
+  for (let index = 0; index < sql.length; index += 1) {
+    const char = sql[index];
+    if (quote) {
+      current += char;
+      if (char === quote) {
+        if (sql[index + 1] === quote) {
+          current += sql[index + 1];
+          index += 1;
+        } else {
+          quote = null;
+        }
+      }
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      current += char;
+      continue;
+    }
+    if (char === ';') {
+      statements.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  if (current.trim()) statements.push(current.trim());
+  return statements.filter((statement) => statement && !statement.startsWith('--'));
+}
+
 export function createD1Database(d1) {
   return {
     dialect: 'sqlite',
@@ -45,7 +80,12 @@ export function createD1Database(d1) {
       };
     },
     async exec(sql) {
-      await d1.exec(sql);
+      // D1 在 Worker 运行时内执行多语句脚本（exec/batch）时可能报
+      // "Failed to parse body as JSON / internal error"，改为逐条 prepare().run()。
+      const statements = splitSqlStatements(sql);
+      for (const statement of statements) {
+        await d1.prepare(statement).run();
+      }
     },
     raw: d1,
   };

@@ -10,7 +10,7 @@ run_worker_first = ["/api", "/api/*", "/uploads/*"]
 
 # 部署前执行 npx wrangler kv namespace create NAV_KV，并把返回的 id 填到下面。
 [[kv_namespaces]]
-binding = "monster-kv"
+binding = "NAV_KV"
 id = "76180e96becd4e799c0ccb255d79352f"
 
 # RBAC 使用 D1 关系数据库。部署前执行：

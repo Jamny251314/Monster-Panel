@@ -20,6 +20,10 @@ data/
 .trae/
 .workbuddy/
 .screenshots/
+tmp_*.png
+
+# local patch archives (contain real resource IDs)
+*.patch
 
 # os / logs
 .DS_Store

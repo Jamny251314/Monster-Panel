@@ -731,7 +731,24 @@ export async function initializeDatabase(db, {
   allowDefaultPassword = false,
   passwordApi,
 } = {}) {
-  await db.exec(SCHEMA_SQL);
+  // 先探测是否已初始化，命中即整体短路。
+  // Cloudflare D1 在 Worker 内不支持一次执行多语句脚本，只能逐条 prepare().run()；
+  // 若每次冷启动都重跑 23 条 CREATE ... IF NOT EXISTS，会产生 23 次 D1 网络往返，
+  // 造成首屏明显延迟（Vercel 的 Postgres 一次 query 即可执行整个 schema）。
+  // 已初始化时仅需 1 次轻量查询即可跳过，把冷启动成本从几十次往返降到 1 次。
+  let alreadyReady = false;
+  try {
+    const rows = await db.all('SELECT count(*) AS n FROM permissions');
+    // 权限数达到代码定义数量即视为已初始化；若将来新增权限定义会因数量不足而重新同步。
+    alreadyReady = Number(rows?.[0]?.n || 0) >= PERMISSIONS.length;
+  } catch { /* 表不存在或查询失败，按未初始化处理，继续建表 */ }
+  if (alreadyReady) return;
+
+  try {
+    await db.exec(SCHEMA_SQL);
+  } catch (error) {
+    console.warn('SCHEMA_SQL 执行失败，表可能已由 CLI 建好，继续初始化:', error?.message || error);
+  }
 
   // 权限目录以代码为唯一键，新增权限会自动补齐，已有权限只更新展示信息。
   for (const permission of PERMISSIONS) {
