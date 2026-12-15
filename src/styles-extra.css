@@ -1,28 +1,14 @@
 /* =============================================================================
- * Monster Panel — 排版补齐层
- * -----------------------------------------------------------------------------
- * 背景：项目迭代中 JSX 组件改用了一批新类名，而 styles.css 中仍保留旧类名
- * （link-main / link-favicon / modal-* 等），导致链接卡片、推荐轮播、登录页、
- * 个人空间与管理弹窗大面积失去样式。
- *
+ * Monster Panel �?排版补齐�? * -----------------------------------------------------------------------------
+ * 背景：项目迭代中 JSX 组件改用了一批新类名，�?styles.css 中仍保留旧类�? * （link-main / link-favicon / modal-* 等），导致链接卡片、推荐轮播、登录页�? * 个人空间与管理弹窗大面积失去样式�? *
  * 本文件在 main.jsx 中于 styles.css 之后引入，专门为新类名补齐样式，
- * 所有颜色/圆角/阴影均复用现有 CSS 变量，天然跟随明暗/系统三态主题。
- * 仅补样式，不改动任何组件结构与功能逻辑。
- *
- * 设计语言（来自聊天记录里的最终方案）：
- *   - Linear 暗色科技基调：近黑深灰底 + 紫蓝光斑（已由 styles.css 提供）
- *   - 液态玻璃：半透明面板 + blur + 1px 高光描边 + 大圆角
- *   - 渐变描边光环：--halo-a / --halo-b + 主题色外发光 --halo-glow
- *   - 主色来自 --brand-a / --brand-b，随明暗与 tweakcn 主题切换；Sora 字体
+ * 所有颜�?圆角/阴影均复用现�?CSS 变量，天然跟随明�?系统三态主题�? * 仅补样式，不改动任何组件结构与功能逻辑�? *
+ * 设计语言（来自聊天记录里的最终方案）�? *   - Linear 暗色科技基调：近黑深灰底 + 紫蓝光斑（已�?styles.css 提供�? *   - 液态玻璃：半透明面板 + blur + 1px 高光描边 + 大圆�? *   - 渐变描边光环�?-halo-a / --halo-b + 主题色外发光 --halo-glow
+ *   - 主色来自 --brand-a / --brand-b，随明暗�?tweakcn 主题切换；Sora 字体
  * ============================================================================= */
 
 /* ---------------------------------------------------------------------------
- * 0. 表单控件统一盒模型（全局基础修复）
- *    项目 styles.css 未设置 border-box，而 .field input/textarea/select 等控件
- *    使用 width:100% + padding + border，实际宽度比容器多出 padding+border，
- *    导致管理后台、个人空间的表单右边缘溢出、无法对齐。
- *    统一为 border-box：width 精确等于设定值，不影响任何功能逻辑。
- * --------------------------------------------------------------------------- */
+ * 0. 表单控件统一盒模型（全局基础修复�? *    项目 styles.css 未设�?border-box，�?.field input/textarea/select 等控�? *    使用 width:100% + padding + border，实际宽度比容器多出 padding+border�? *    导致管理后台、个人空间的表单右边缘溢出、无法对齐�? *    统一�?border-box：width 精确等于设定值，不影响任何功能逻辑�? * --------------------------------------------------------------------------- */
 input,
 textarea,
 select {
@@ -95,7 +81,7 @@ select {
   min-width: 0;
 }
 
-/* favicon：无底色，直接展示站点图标；失败时只显示紫色首字母 */
+/* favicon：无底色，直接展示站点图标；失败时只显示紫色首字�?*/
 .site-icon {
   width: 28px;
   height: 28px;
@@ -172,7 +158,7 @@ select {
   text-align: left;
 }
 
-/* 右侧留白处的柔光：弱化容器边界，让轮播像嵌在背景里而不是浮在上面 */
+/* 右侧留白处的柔光：弱化容器边界，让轮播像嵌在背景里而不是浮在上�?*/
 .recommendation-carousel::before {
   content: "";
   position: absolute;
@@ -195,7 +181,7 @@ select {
   z-index: 1;
 }
 
-/* 桌面端：双栏布局（>1280px）时轮播放进左侧一级分类栏，宽度与其一致，内容改为纵向排布 */
+/* 桌面端：双栏布局�?1280px）时轮播放进左侧一级分类栏，宽度与其一致，内容改为纵向排布 */
 @media (min-width: 1281px) {
   .navigation-left .recommendation-carousel {
     box-sizing: border-box;
@@ -426,8 +412,7 @@ select {
 
 
 /* ---------------------------------------------------------------------------
- * 3. 播放器滚动文字
- * --------------------------------------------------------------------------- */
+ * 3. 播放器滚动文�? * --------------------------------------------------------------------------- */
 .music-flow-text {
   display: inline-block;
   max-width: 100%;
@@ -452,8 +437,7 @@ select {
 }
 
 /* ---------------------------------------------------------------------------
- * 4. 通用对话框：dialog-*（提交站点 / 个人空间）
- * --------------------------------------------------------------------------- */
+ * 4. 通用对话框：dialog-*（提交站�?/ 个人空间�? * --------------------------------------------------------------------------- */
 .dialog-backdrop {
   position: fixed;
   z-index: 90;
@@ -511,6 +495,14 @@ select {
   overscroll-behavior: contain;
 }
 
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -540,7 +532,7 @@ select {
   background: var(--page-bg);
 }
 
-/* 背景滚动插画墙 */
+/* 背景滚动插画�?*/
 .login-gate-wall {
   position: absolute;
   inset: 0;
@@ -1221,13 +1213,12 @@ select {
 
 .audit-heading { margin: 0 0 10px; }
 
-/* 链接编辑器：复用 modal 外观，这里只补专属修饰 */
+/* 链接编辑器：复用 modal 外观，这里只补专属修�?*/
 .link-editor-backdrop { z-index: 95; }
 .link-editor { width: min(520px, 100%); }
 
 /* ---------------------------------------------------------------------------
- * 8. 响应式
- * --------------------------------------------------------------------------- */
+ * 8. 响应�? * --------------------------------------------------------------------------- */
 @media (max-width: 640px) {
   .recommendation-slide { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
   .recommendation-image,
@@ -1263,11 +1254,9 @@ select {
 
 /* ---------------------------------------------------------------------------
  * 10. 浮动控件：像音乐播放器一样固定在视口角落悬浮
- *     DOM 中原本顶部/底部各渲染了一组相同控件，已在 JSX 中移除重复的那组。
- *     仅保留一组，固定到右下角，与左下角的音乐播放器对称；
- *     滚动时始终可见，但不再遮挡顶部导航。仅改变定位，不改功能逻辑。
- * --------------------------------------------------------------------------- */
-/* 主题控件：像音乐播放器一样贴右边缘悬浮（垂直居中） */
+ *     DOM 中原本顶�?底部各渲染了一组相同控件，已在 JSX 中移除重复的那组�? *     仅保留一组，固定到右下角，与左下角的音乐播放器对称；
+ *     滚动时始终可见，但不再遮挡顶部导航。仅改变定位，不改功能逻辑�? * --------------------------------------------------------------------------- */
+/* 主题控件：像音乐播放器一样贴右边缘悬浮（垂直居中�?*/
 .theme-switch{
   position: fixed;
   right: 0;
@@ -1299,7 +1288,7 @@ select {
   display: none !important;
 }
 
-/* 顶部导航链接归入右侧：品牌靠左，链接与主题/登录一起靠右 */
+/* 顶部导航链接归入右侧：品牌靠左，链接与主�?登录一起靠�?*/
 .page-width.hero-topbar { justify-content: space-between; padding-left: 4px; padding-right: 4px; }
 .hero-topbar .top-navigation {
   flex: 0 1 auto;
@@ -1317,8 +1306,7 @@ select {
 
 
 /* ---------------------------------------------------------------------------
- * 14. 标题上方状态胶囊 + 深色星空背景（参考悦玩机风格）
- * --------------------------------------------------------------------------- */
+ * 14. 标题上方状态胶�?+ 深色星空背景（参考悦玩机风格�? * --------------------------------------------------------------------------- */
 .hero-status-pill{
   display:inline-flex; align-items:center; gap:8px;
   padding:7px 14px; margin-bottom:22px;
@@ -1335,14 +1323,14 @@ select {
 }
 @keyframes status-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 
-/* 深色模式星空：网格 + 漂浮光点，覆盖在现有光斑之上 */
+/* 深色模式星空：网�?+ 漂浮光点，覆盖在现有光斑之上 */
 
 @media (prefers-reduced-motion: reduce){ .hero-status-pill .status-dot{ animation:none; } }
 
 
 /* ---------------------------------------------------------------------------
- * 15. Hero 按 heihei.run 模板：星空 + 两行动画大标题 + 搜索/热门标签/统计
- *     仅视觉与首屏结构，分类/卡片/功能保持原样
+ * 15. Hero �?heihei.run 模板：星�?+ 两行动画大标�?+ 搜索/热门标签/统计
+ *     仅视觉与首屏结构，分�?卡片/功能保持原样
  * --------------------------------------------------------------------------- */
 .hero.hero-fx {
   position: relative;
@@ -1365,7 +1353,7 @@ select {
     linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
   background-size: 190px 170px, 230px 200px, 270px 220px, 210px 190px, 250px 210px, 220px 180px, 240px 200px, 200px 170px, 46px 46px, 46px 46px;
   opacity:.62;
-  /* 固定铺满视口，滚动时始终一致，无边界 */
+  /* 固定铺满视口，滚动时始终一致，无边�?*/
   animation: star-drift 26s ease-in-out infinite alternate;
 }
 .hero.hero-fx .hero-spot{
@@ -1416,19 +1404,19 @@ select {
 }
 
 
-/* 彻底消除背景过渡带：隐藏定位光斑与遮罩层，只保留纯色底 + 固定均匀星空 */
+/* 彻底消除背景过渡带：隐藏定位光斑与遮罩层，只保留纯色�?+ 固定均匀星空 */
 .site-background .background-orb,
 .site-background .background-geometry { display: none !important; }
 .site-background::after { display: none !important; }
 
 
-/* 彻底移除滚动时顶部的渐隐底衬（白色过渡带），背景图/纯色底直接贯通 */
+/* 彻底移除滚动时顶部的渐隐底衬（白色过渡带），背景�?纯色底直接贯�?*/
 .public-site.search-first.is-scrolled::before,
 .public-site.search-first.header-hidden.is-scrolled::before { display: none !important; }
 
 
 /* ---------------------------------------------------------------------------
- * 16. 一级分类横向滚动 + 左右箭头；二级分类默认收起；顶栏固定悬浮
+ * 16. 一级分类横向滚�?+ 左右箭头；二级分类默认收起；顶栏固定悬浮
  * --------------------------------------------------------------------------- */
 .category-tabs-shell{ position:relative; display:flex; align-items:center; width:100%; min-width:0; }
 .category-tabs-shell .category-tabs{
@@ -1464,7 +1452,7 @@ select {
 }
 :root[data-theme='dark'] .hero-topbar{ background:var(--topbar-bg) !important; }
 
-/* 顶栏文字强制跟随明暗主题：用固定色值，避免被背景图色调覆盖成白底白字 */
+/* 顶栏文字强制跟随明暗主题：用固定色值，避免被背景图色调覆盖成白底白�?*/
 .hero-topbar .brand-name .m,
 .hero-topbar .brand-name .p,
 .hero-topbar .top-navigation > a,
@@ -1486,17 +1474,15 @@ select {
 .search-box input[type='search']::-webkit-search-decoration { -webkit-appearance:none; appearance:none; display:none; }
 .search-box input[type='search']::-ms-clear { display:none; width:0; height:0; }
 
-/* 搜索结果下：标题与标签/分组之间留足间距，避免拥挤
-   （正式的间距规则见下方“分类/搜索结果”一节） */
+/* 搜索结果下：标题与标�?分组之间留足间距，避免拥�?   （正式的间距规则见下方“分�?搜索结果”一节） */
 
 
-/* 固定顶栏占位：Hero 内容从顶栏下方开始，状态胶囊不被拦腰截断
-   （正式数值以下方“顶栏贴顶无缝隙”规则为准） */
+/* 固定顶栏占位：Hero 内容从顶栏下方开始，状态胶囊不被拦腰截�?   （正式数值以下方“顶栏贴顶无缝隙”规则为准） */
 .hero.hero-fx { padding-top: 66px !important; }
 .hero.hero-fx .hero-main { min-height: 52vh !important; padding-top: 0 !important; }
 
 
-/* 二级分组标题与卡片之间留出呼吸空间（搜索结果与常规浏览都适用） */
+/* 二级分组标题与卡片之间留出呼吸空间（搜索结果与常规浏览都适用�?*/
 .secondary-group { margin-top: 28px !important; }
 .secondary-group:first-of-type { margin-top: 8px !important; }
 .secondary-heading { margin-top: 4px !important; margin-bottom: 16px !important; }
@@ -1505,7 +1491,7 @@ select {
 
 
 /* 固定顶栏占位：顶栏贴顶无缝隙，Hero 内容紧接其下（不留空条）
-   topbar 高度约 61px，Hero padding-top 取 66px，内容从其下方开始 */
+   topbar 高度�?61px，Hero padding-top �?66px，内容从其下方开�?*/
 .hero.hero-fx { padding-top: 66px !important; }
 .hero.hero-fx .hero-main { min-height: 52vh !important; padding-top: 0 !important; align-items: flex-start !important; padding-bottom: 10px !important; }
 .hero.hero-fx .hero-status-pill { margin-top: 0 !important; margin-bottom: 16px !important; }
@@ -1525,3 +1511,21 @@ select {
 .secondary-heading { margin-top: 0 !important; margin-bottom: 16px !important; gap: 10px !important; }
 .secondary-heading h3 { line-height: 1.35 !important; }
 .link-grid { row-gap: 20px !important; column-gap: 18px !important; }
+
+@media (max-width: 640px) {
+  .space-bookmark-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .space-bookmark-form-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+  .space-inline-form {
+    flex-wrap: wrap;
+  }
+  .space-inline-form input {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+}

@@ -219,7 +219,7 @@ Vercel 环境变量（常用）：
 
 首次请求 API 时会自动执行建表与权限目录同步。已有管理员后，修改 `ADMIN_PASSWORD` 不会覆盖现有密码。
 
-`vercel.json` 已把 `/api/*` 与 `/uploads/*` 都重写到同一个 API 函数，因此上传到 Blob 的图片可以正常通过 `/uploads/文件名` 访问。
+`vercel.json` 已把 `/api/*` 与 `/uploads/*` 重写到同一个 API 函数。后台上传图片会直接返回 Vercel Blob 的公开 URL；`/uploads/*` 重写主要用于兼容同一路由入口。
 
 ### 方式四：Cloudflare Workers
 

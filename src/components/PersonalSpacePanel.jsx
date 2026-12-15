@@ -159,6 +159,8 @@ export default function PersonalSpacePanel({
           <button type="button" className="icon-button" onClick={onClose} aria-label="关闭个人空间"><X size={18} /></button>
         </header>
 
+        <div className="dialog-body">
+
         {canManageFavorites && (
         <section className="space-section">
           <div className="space-heading"><h3><BookmarkPlus size={15} />自建收藏</h3><span>{bookmarks.length} 个</span></div>
@@ -350,6 +352,8 @@ export default function PersonalSpacePanel({
           </form>
         </section>
         )}
+
+        </div>
 
         <footer className="dialog-actions">
           <button type="button" className="button secondary" onClick={onClose}>关闭</button>

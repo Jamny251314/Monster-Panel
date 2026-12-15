@@ -92,7 +92,7 @@ npm run vercel:deploy
 
 本地模拟 Vercel 环境可运行 `npm run vercel:dev`，但需要先在 Vercel 链接项目并拉取环境变量。
 
-`vercel.json` 同时把 `/api/*` 与 `/uploads/*` 重写到 `api/index.js`；后台上传的图片保存在 Vercel Blob，并可通过 `/uploads/文件名` 正常访问。
+`vercel.json` 同时把 `/api/*` 与 `/uploads/*` 重写到 `api/index.js`。后台上传图片保存在 Vercel Blob，接口会返回 Blob 公开 URL；`/uploads/*` 重写用于兼容同一函数入口。
 
 注意：Vercel Functions 的平台请求体限制可能小于项目内的 5 MB 图片校验上限，超过平台限制时会由 Vercel 提前返回 413。
 
